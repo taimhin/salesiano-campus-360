@@ -354,6 +354,61 @@ function stopCamera() {
   $('camera').setAttribute('aria-pressed', 'false');
 }
 
+async function downloadAsset(url, bytes) {
+  const chunkSize = 1024 * 1024;
+  const controller = new AbortController();
+  const output = new Uint8Array(bytes);
+  try {
+    const offsets = Array.from({ length: Math.ceil(bytes / chunkSize) }, (_, index) => index * chunkSize);
+    await Promise.all(offsets.map(async start => {
+      const end = Math.min(start + chunkSize, bytes) - 1;
+      const response = await fetch(url, {
+        headers: { Range: 'bytes=' + start + '-' + end },
+        signal: controller.signal
+      });
+      if (response.status !== 206) throw new Error('Range downloads unavailable');
+      const part = new Uint8Array(await response.arrayBuffer());
+      if (part.length !== end - start + 1) throw new Error('Incomplete MediaPipe asset');
+      output.set(part, start);
+    }));
+    return output;
+  } catch (error) {
+    controller.abort();
+    throw error;
+  }
+}
+
+async function loadRecognizer() {
+  const { FilesetResolver, GestureRecognizer } = await import('./vendor/vision_bundle.mjs');
+  const fileset = await FilesetResolver.forVisionTasks('./vendor/wasm');
+  const options = { runningMode: 'VIDEO', numHands: 2 };
+  const modelPath = './vendor/gesture_recognizer.task';
+  if (location.hostname.endsWith('.github.io')) {
+    let wasmUrl;
+    try {
+      // Fetch both versioned binary assets in parallel on Pages.
+      const wasmSize = fileset.wasmBinaryPath.includes('_nosimd_') ? 9448638 : 9574032;
+      const [wasm, model] = await Promise.all([
+        downloadAsset(fileset.wasmBinaryPath, wasmSize),
+        downloadAsset(modelPath, 8373440)
+      ]);
+      wasmUrl = URL.createObjectURL(new Blob([wasm], { type: 'application/wasm' }));
+      return await GestureRecognizer.createFromOptions({ ...fileset, wasmBinaryPath: wasmUrl }, {
+        ...options,
+        baseOptions: { modelAssetBuffer: model }
+      });
+    } catch (error) {
+      console.warn('Using standard MediaPipe downloads.', error);
+    } finally {
+      if (wasmUrl) URL.revokeObjectURL(wasmUrl);
+    }
+  }
+  return GestureRecognizer.createFromOptions(fileset, {
+    ...options,
+    baseOptions: { modelAssetPath: modelPath }
+  });
+}
+
 $('camera').onclick = async () => {
   if (starting) return;
   if (stream) {
@@ -369,16 +424,8 @@ $('camera').onclick = async () => {
       return;
     }
     showScene(scene);
-    $('status').textContent = '載入 MediaPipe…';
-    if (!recognizer) {
-      const { FilesetResolver, GestureRecognizer } = await import('./vendor/vision_bundle.mjs');
-      const fileset = await FilesetResolver.forVisionTasks('./vendor/wasm');
-      recognizer = await GestureRecognizer.createFromOptions(fileset, {
-        baseOptions: { modelAssetPath: './vendor/gesture_recognizer.task' },
-        runningMode: 'VIDEO',
-        numHands: 2
-      });
-    }
+    $('status').textContent = '載入 MediaPipe 模型中，第一次開啟需時較長。';
+    recognizer ??= await loadRecognizer();
     $('status').textContent = '請允許瀏覽器使用鏡頭。';
     stream = await navigator.mediaDevices.getUserMedia({
       video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' },

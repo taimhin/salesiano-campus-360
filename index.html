@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="yue-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#172d52">
+  <title>重遊慈幼｜澳門慈幼中學 360° 校園導覽</title>
+  <link rel="icon" href="assets/crest.png">
+  <link rel="stylesheet" href="vendor/pannellum.css">
+  <link rel="stylesheet" href="style.css">
+  <script src="vendor/pannellum.js" defer></script>
+  <script src="app.mjs" type="module"></script>
+</head>
+<body>
+  <a class="skip" href="#tour">跳到導覽</a>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="school-mark" href="./">
+        <img src="assets/crest.png" alt="慈幼中學校徽" width="50" height="49">
+        <span><strong>澳門慈幼中學</strong><small>Instituto Salesiano Macau</small></span>
+      </a>
+      <nav class="site-nav" aria-label="網站導覽">
+        <a class="current" href="#tour">校園導覽</a>
+        <a href="#about">認識慈幼</a>
+        <a href="https://ism.edu.mo/" target="_blank" rel="noopener">學校校網 <span aria-hidden="true">↗</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell" id="main">
+    <div class="intro">
+      <div>
+        <p class="eyebrow"><span></span> 澳門慈幼中學 <b>／</b> 校友導覽</p>
+        <h1>重遊慈幼<span>。</span></h1>
+        <p class="intro-copy">由中學部入口出發，用手勢探索校園。</p>
+      </div>
+      <div class="motto">
+        <span>校訓</span>
+        <strong>純潔 · 剛毅</strong>
+        <small lang="la">PURI ET FORTES</small>
+      </div>
+    </div>
+
+    <section class="tour" id="tour" aria-label="360° 校園導覽">
+      <div class="stage">
+        <div class="screen" id="screen">
+          <div id="panorama" aria-label="可拖曳的 360 度全景"></div>
+          <div class="cover" id="cover">
+            <img class="cover-image" src="assets/campus-court.jpg" alt="澳門慈幼中學校園，攝於校內球場">
+            <div class="cover-inner">
+              <p class="cover-label"><span></span> 校網實景照片</p>
+              <div class="cover-copy">
+                <h2>360° 校園導覽</h2>
+                <p>拖曳望四周，亦可以用手勢沿路線前進。</p>
+                <button class="enter" id="enter" type="button">開始導覽 <span aria-hidden="true">→</span></button>
+              </div>
+            </div>
+          </div>
+          <div id="scene-overlay" class="scene-overlay" hidden>
+            <span class="scene-type" id="scene-type">360° 示範全景</span>
+          </div>
+          <video id="webcam" muted playsinline hidden aria-label="手勢鏡頭預覽"></video>
+        </div>
+        <div class="stage-controls">
+          <div class="station-now">
+            <span class="station-index" id="station-index">01</span>
+            <div><small>目前站點</small><strong id="scene-label" aria-live="polite">中學部入口</strong></div>
+          </div>
+          <div class="controls">
+            <button type="button" class="icon-button" id="previous" aria-label="上一站" title="上一站" disabled>‹</button>
+            <button type="button" class="icon-button" id="next" aria-label="下一站" title="下一站">›</button>
+            <button type="button" class="icon-button full-button" id="fullscreen" aria-label="全螢幕" title="全螢幕">⛶</button>
+          </div>
+        </div>
+        <p class="stage-notice" id="notice" role="status" hidden></p>
+      </div>
+
+      <aside class="guide">
+        <div class="route-heading">
+          <div><p class="overline" id="route-mode">示範路線</p><h2>校園站點</h2></div>
+          <span class="station-count" id="station-count">6 站</span>
+        </div>
+        <ol class="route-list" id="route-list" aria-label="選擇校園站點"></ol>
+        <div class="camera-controls">
+          <button type="button" class="primary" id="camera" aria-pressed="false"><span class="camera-icon" aria-hidden="true"></span><span id="camera-label">開啟手勢控制</span></button>
+          <p id="status" role="status">可直接用滑鼠拖曳，毋須開鏡頭。</p>
+        </div>
+      </aside>
+    </section>
+
+    <section class="gesture-guide" aria-labelledby="gesture-title">
+      <h2 id="gesture-title">手勢操作</h2>
+      <div><strong>單手移動</strong><p>張開手掌，向四周移動嚟轉視角。</p></div>
+      <div><strong>單手向前推</strong><p>向鏡頭快推一下去下一站，再收手。</p></div>
+      <div><strong>雙手縮放</strong><p>雙手張開，拉開放大，靠近縮細。</p></div>
+    </section>
+
+    <details class="import-panel" id="import">
+      <summary>匯入 Osmo 360 全景相</summary>
+      <div class="import-inner">
+        <p>揀一批 2:1 全景 JPG。網頁會按檔名排序，每張相相隔 3 米。可以用 <code>01-校門.jpg</code>、<code>02-入校通道.jpg</code> 命名。</p>
+        <div class="import-actions">
+          <label class="file-label">選擇全景相<input id="route-files" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple></label>
+          <button class="secondary" type="button" id="route-toggle" hidden>切換到示範路線</button>
+        </div>
+        <p id="import-status" role="status" hidden></p>
+      </div>
+    </details>
+
+    <section id="about" class="about" aria-labelledby="about-title">
+      <img src="assets/campus-building.jpg" alt="澳門慈幼中學校舍外觀" width="1040" height="520" loading="lazy">
+      <div>
+        <p class="overline">Instituto Salesiano Macau</p>
+        <h2 id="about-title">認識慈幼</h2>
+        <p>慈幼中學由鮑思高慈幼會於 1906 年在澳門創立。思高樓同澤德樓都係中學部嘅多功能教學大樓。</p>
+        <div class="about-links">
+          <a href="https://ism.edu.mo/about/information" target="_blank" rel="noopener">學校介紹及校徽 ↗</a>
+          <a href="https://ism.edu.mo/about/tour" target="_blank" rel="noopener">校網校園介紹 ↗</a>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="shell footer"><span>澳門慈幼中學 360° 校園導覽 · 課堂專題</span><span>校徽及校園照片來源 <a href="https://ism.edu.mo/" target="_blank" rel="noopener">慈幼中學校網 ↗</a></span></footer>
+</body>
+</html>

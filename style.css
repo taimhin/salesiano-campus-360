@@ -39,7 +39,6 @@ button:focus-visible, a:focus-visible, summary:focus-visible, .file-label:focus-
 .eyebrow, .overline, .cover-label { margin: 0; font-size: 12px; font-weight: 800; letter-spacing: .12em; }
 .eyebrow { display: flex; align-items: center; gap: 9px; color: var(--red); }
 .eyebrow span { width: 21px; height: 2px; background: currentColor; }
-.eyebrow b { color: #96656a; }
 h1 { margin: 9px 0 10px; font-size: clamp(42px,5.3vw,75px); line-height: 1.12; letter-spacing: .035em; font-weight: 900; }
 h1 span { color: var(--red); }
 .intro-copy { margin: 0; color: var(--muted); font-size: 16px; }

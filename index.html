@@ -7,9 +7,9 @@
   <title>重遊慈幼｜澳門慈幼中學 360° 校園導覽</title>
   <link rel="icon" href="assets/crest.png">
   <link rel="stylesheet" href="vendor/pannellum.css">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=2">
   <script src="vendor/pannellum.js" defer></script>
-  <script src="app.mjs" type="module"></script>
+  <script src="app.mjs?v=2" type="module"></script>
 </head>
 <body>
   <a class="skip" href="#tour">跳到導覽</a>
@@ -56,7 +56,7 @@
             </div>
           </div>
           <div id="scene-overlay" class="scene-overlay" hidden>
-            <span class="scene-type" id="scene-type">360° 示範全景</span>
+            <span class="scene-type">360° 示範全景</span>
           </div>
           <video id="webcam" muted playsinline hidden aria-label="手勢鏡頭預覽"></video>
         </div>
@@ -76,7 +76,7 @@
 
       <aside class="guide">
         <div class="route-heading">
-          <div><p class="overline" id="route-mode">示範路線</p><h2>校園站點</h2></div>
+          <div><p class="overline">示範路線</p><h2>校園站點</h2></div>
           <span class="station-count" id="station-count">6 站</span>
         </div>
         <ol class="route-list" id="route-list" aria-label="選擇校園站點"></ol>
@@ -94,17 +94,6 @@
       <div><strong>雙手縮放</strong><p>雙手張開，拉開放大，靠近縮細。</p></div>
     </section>
 
-    <details class="import-panel" id="import">
-      <summary>匯入相片</summary>
-      <div class="import-inner">
-        <p>揀一批 2:1 全景 JPG。網頁會按檔名排序，每張相相隔 3 米。可以用 <code>01-校門.jpg</code>、<code>02-入校通道.jpg</code> 命名。</p>
-        <div class="import-actions">
-          <label class="file-label">選擇全景相<input id="route-files" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple></label>
-          <button class="secondary" type="button" id="route-toggle" hidden>切換到示範路線</button>
-        </div>
-        <p id="import-status" role="status" hidden></p>
-      </div>
-    </details>
   </main>
 </body>
 </html>

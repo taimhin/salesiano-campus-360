@@ -4,11 +4,8 @@ const $ = id => document.getElementById(id);
 const video = $('webcam');
 const control = new GestureControl();
 const flick = new ForwardFlick();
-const demoStations = ['中學部入口', '澤德樓', '思高樓', '操場', '有蓋走廊', '校園內庭']
+const stations = ['中學部入口', '澤德樓', '思高樓', '操場', '有蓋走廊', '校園內庭']
   .map((name, index) => ({ name, url: 'demo-' + index + '.jpg' }));
-const collator = new Intl.Collator('zh-Hant', { numeric: true, sensitivity: 'base' });
-let stations = demoStations;
-let imported = [];
 let scene = 0;
 let viewer, loading = false;
 let recognizer, stream, starting = false, frameId;
@@ -26,8 +23,6 @@ function setNotice(text = '') {
 }
 
 function renderRoute() {
-  const demo = stations === demoStations;
-  $('route-mode').textContent = demo ? '示範路線' : '匯入嘅路線';
   $('station-count').textContent = stations.length + ' 站';
   const stops = stations.map(({ name }, index) => {
     const item = document.createElement('li');
@@ -41,9 +36,9 @@ function renderRoute() {
     title.className = 'route-name';
     title.textContent = name;
     const extra = document.createElement('span');
-    extra.className = demo ? 'route-arrow' : 'route-extra';
-    extra.textContent = demo ? '›' : index * 3 + ' 米';
-    if (demo) extra.setAttribute('aria-hidden', 'true');
+    extra.className = 'route-arrow';
+    extra.textContent = '›';
+    extra.setAttribute('aria-hidden', 'true');
     button.append(number, title, extra);
     button.addEventListener('click', () => showScene(index));
     item.append(button);
@@ -56,7 +51,6 @@ function renderRoute() {
 function updateScene() {
   $('station-index').textContent = numberLabel(scene);
   $('scene-label').textContent = stations[scene].name;
-  $('scene-type').textContent = stations === demoStations ? '360° 示範全景' : '360° 實拍全景';
   $('previous').disabled = loading || scene === 0;
   $('next').disabled = loading || scene === stations.length - 1;
   for (const [index, item] of [...$('route-list').children].entries()) {
@@ -157,113 +151,6 @@ $('fullscreen').onclick = () => {
     $('screen').requestFullscreen().catch(() => setNotice('瀏覽器未能開啟全螢幕。'));
   } else {
     setNotice('呢個瀏覽器未支援全螢幕。');
-  }
-};
-
-function setImportStatus(message) {
-  $('import-status').hidden = false;
-  $('import-status').textContent = message;
-}
-
-function switchRoute(target, start = true) {
-  viewer?.destroy();
-  viewer = null;
-  prefetched = undefined;
-  stations = target;
-  scene = 0;
-  loading = false;
-  $('route-toggle').hidden = !imported.length;
-  $('route-toggle').textContent = target === demoStations ? '切換到匯入路線' : '切換到示範路線';
-  renderRoute();
-  if (start) showScene(0);
-}
-$('route-toggle').onclick = () => switchRoute(stations === demoStations ? imported : demoStations);
-
-async function preparePhoto(file) {
-  let picture;
-  try {
-    picture = await createImageBitmap(file);
-    if (Math.abs(picture.width / picture.height - 2) > 0.03) throw new Error('長闊比唔係 2:1');
-    const name = file.name.replace(/\.[^.]+$/, '').replace(/^\d+\s*[-_.\s]+\s*/, '') || '全景站點';
-    if (picture.width <= 4096) return { name, blob: file };
-    const canvas = document.createElement('canvas');
-    canvas.width = 4096;
-    canvas.height = Math.round(picture.height * canvas.width / picture.width);
-    canvas.getContext('2d').drawImage(picture, 0, 0, canvas.width, canvas.height);
-    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.91));
-    if (!blob) throw new Error('未能壓縮相片');
-    return { name, blob };
-  } catch (error) {
-    throw new Error(file.name + ' 未能匯入，請確認係 2:1 全景相。', { cause: error });
-  } finally {
-    picture?.close();
-  }
-}
-
-function openRouteStore() {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open('salesiano-360', 1);
-    request.onupgradeneeded = () => request.result.createObjectStore('routes');
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-}
-
-async function savedRoute(newPhotos) {
-  const db = await openRouteStore();
-  try {
-    return await new Promise((resolve, reject) => {
-      const transaction = db.transaction('routes', newPhotos ? 'readwrite' : 'readonly');
-      const store = transaction.objectStore('routes');
-      const request = newPhotos ? store.put(newPhotos, 'imported') : store.get('imported');
-      transaction.oncomplete = () => resolve(request.result);
-      transaction.onabort = () => reject(transaction.error);
-    });
-  } finally {
-    db.close();
-  }
-}
-const createStops = photos => photos.map(({ name, blob }) => ({ name, url: URL.createObjectURL(blob) }));
-
-const restored = savedRoute().then(photos => {
-  if (!photos?.length) return;
-  imported = createStops(photos);
-  if (!viewer && !$('cover').hidden) switchRoute(imported, false);
-  else {
-    $('route-toggle').hidden = false;
-    $('route-toggle').textContent = '切換到匯入路線';
-  }
-  setImportStatus('已搵到上次匯入嘅 ' + imported.length + ' 張全景相。');
-}).catch(error => console.warn('未能讀取本機相片。', error));
-
-$('route-files').onchange = async event => {
-  const input = event.currentTarget;
-  const files = [...input.files].sort((a, b) => collator.compare(a.name, b.name));
-  if (!files.length) return;
-  input.disabled = true;
-  try {
-    await restored;
-    const photos = [];
-    for (const [index, file] of files.entries()) {
-      setImportStatus('處理全景相 ' + (index + 1) + ' / ' + files.length + '…');
-      photos.push(await preparePhoto(file));
-    }
-    const previous = imported;
-    imported = createStops(photos);
-    switchRoute(imported);
-    previous.forEach(({ url }) => URL.revokeObjectURL(url));
-    try {
-      await savedRoute(photos);
-      setImportStatus('已匯入 ' + photos.length + ' 張全景相，並儲存喺呢個瀏覽器。');
-    } catch (error) {
-      console.warn('未能儲存全景相。', error);
-      setImportStatus('已匯入 ' + photos.length + ' 張全景相。瀏覽器未能儲存，重開頁面要再匯入。');
-    }
-  } catch (error) {
-    setImportStatus(error.message);
-  } finally {
-    input.value = '';
-    input.disabled = false;
   }
 };
 

@@ -18,7 +18,7 @@ a { color: inherit; text-decoration: none; }
 button, input { font: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: default; }
-button:focus-visible, a:focus-visible, summary:focus-visible, .file-label:focus-within {
+button:focus-visible, a:focus-visible {
   outline: 3px solid #3263ab; outline-offset: 3px;
 }
 .shell { width: min(1376px, calc(100% - 112px)); margin-inline: auto; }
@@ -90,7 +90,6 @@ h1 span { color: var(--red); }
 .route-num { display: grid; place-items: center; background: #e8ebf0; border-radius: 6px; width: 30px; height: 29px; font-size: 11px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .route-button[aria-current="step"] .route-num { color: white; background: var(--ink); }
 .route-name { overflow-wrap: anywhere; }
-.route-extra { font-size: 10px; font-weight: 700; color: var(--muted); white-space: nowrap; }
 .route-arrow { font-size: 15px; font-weight: 700; color: var(--red); }
 .camera-controls { margin-top: auto; border-top: 1px solid var(--line); padding-top: 13px; }
 .primary { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; }
@@ -98,19 +97,10 @@ h1 span { color: var(--red); }
 .camera-icon { width: 15px; height: 11px; border: 1.5px solid currentColor; border-radius: 3px; position: relative; margin-right: 3px; }
 .camera-icon::after { content: ''; position: absolute; top: 1px; right: -5px; border: 4px solid transparent; border-right-color: currentColor; }
 #status { font-size: 12px; color: var(--muted); line-height: 1.48; margin: 8px 0 0; min-height: 18px; overflow-wrap: anywhere; }
-.gesture-guide { display: grid; grid-template-columns: .75fr repeat(3,1fr); gap: 20px; margin-top: 22px; padding: 21px 22px; border-top: 2px solid var(--ink); background: #eeeff0; border-radius: 3px 3px 10px 10px; }
+.gesture-guide { display: grid; grid-template-columns: .75fr repeat(3,1fr); gap: 20px; margin: 22px 0 36px; padding: 21px 22px; border-top: 2px solid var(--ink); background: #eeeff0; border-radius: 3px 3px 10px 10px; }
 .gesture-guide h2 { font-size: 17px; margin: 0; }
 .gesture-guide strong { font-size: 14px; }
 .gesture-guide p { color: var(--muted); margin: 5px 0 0; font-size: 13px; line-height: 1.5; }
-.import-panel { margin: 15px 0 36px; border: 1px solid var(--line); background: white; border-radius: 10px; }
-.import-panel summary { cursor: pointer; padding: 14px 18px; font-size: 14px; font-weight: 750; }
-.import-inner { padding: 0 18px 16px; font-size: 13px; line-height: 1.65; }
-.import-inner p { margin: 3px 0 10px; color: var(--muted); }
-.import-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-.file-label, .secondary { display: inline-flex; align-items: center; border: 1px solid #bcc9db; border-radius: 6px; height: 39px; padding: 0 11px; background: #edf2f9; color: var(--ink); font-size: 13px; font-weight: 700; cursor: pointer; }
-.file-label input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-.file-label:has(input:disabled) { opacity: .6; cursor: default; }
-#import-status { margin-top: 9px; }
 .pnlm-load-box { background: #142a50; color: #fff; border-radius: 9px; }
 @media (max-width: 1100px) {
   .shell { width: calc(100% - 64px); }

@@ -2,6 +2,9 @@ import { ForwardFlick, GestureControl, recognizesOpenPalm, shapeFeatures, zoomPo
 
 const $ = id => document.getElementById(id);
 const video = $('webcam');
+const preview = $('hand-preview');
+const ctx = preview.getContext('2d', { alpha: false });
+const fingertips = new Set([4, 8, 12, 16, 20]);
 const control = new GestureControl();
 const flick = new ForwardFlick();
 const stations = ['中學部入口', '澤德樓', '思高樓', '操場', '有蓋走廊', '校園內庭']
@@ -210,13 +213,46 @@ function applyGesture(result, now) {
   if ($('status').textContent !== messages[action.mode]) $('status').textContent = messages[action.mode];
 }
 
+function drawPreview(hands) {
+  const { videoWidth: w, videoHeight: h } = video;
+  if (preview.width !== w || preview.height !== h) {
+    preview.width = w;
+    preview.height = h;
+  }
+  // Mirror the finished frame in CSS so the joints always match the camera image.
+  ctx.drawImage(video, 0, 0, w, h);
+  const unit = Math.min(w, h) / 200;
+  for (const points of hands) {
+    ctx.beginPath();
+    for (const { start, end } of recognizer.constructor.HAND_CONNECTIONS) {
+      ctx.moveTo(points[start].x * w, points[start].y * h);
+      ctx.lineTo(points[end].x * w, points[end].y * h);
+    }
+    ctx.strokeStyle = '#62ef59';
+    ctx.lineWidth = 1.8 * unit;
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
+    ctx.lineWidth = 0.65 * unit;
+    points.forEach(({ x, y }, index) => {
+      const tip = fingertips.has(index);
+      ctx.beginPath();
+      ctx.arc(x * w, y * h, (tip ? 3.1 : 2.4) * unit, 0, Math.PI * 2);
+      ctx.fillStyle = tip ? '#ffcc19' : '#fff';
+      ctx.fill();
+      ctx.stroke();
+    });
+  }
+}
+
 function loop(now) {
   if (!stream) return;
   try {
     if (video.readyState >= 2 && video.currentTime !== lastVideoTime && now - lastRun >= 30) {
       lastVideoTime = video.currentTime;
       lastRun = now;
-      applyGesture(recognizer.recognizeForVideo(video, now), now);
+      const result = recognizer.recognizeForVideo(video, now);
+      drawPreview(result.landmarks);
+      applyGesture(result, now);
     }
     frameId = requestAnimationFrame(loop);
   } catch (error) {
@@ -231,7 +267,8 @@ function stopCamera() {
   stream?.getTracks().forEach(track => track.stop());
   stream = null;
   video.srcObject = null;
-  video.hidden = true;
+  preview.hidden = true;
+  ctx.clearRect(0, 0, preview.width, preview.height);
   control.reset();
   flick.reset();
   lastVideoTime = -1;
@@ -275,7 +312,8 @@ $('camera').onclick = async () => {
     });
     video.srcObject = stream;
     await video.play();
-    video.hidden = false;
+    drawPreview([]);
+    preview.hidden = false;
     $('camera-label').textContent = '關閉手勢控制';
     $('camera').setAttribute('aria-pressed', 'true');
     frameId = requestAnimationFrame(loop);

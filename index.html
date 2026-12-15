@@ -7,9 +7,9 @@
   <title>重遊慈幼｜澳門慈幼中學 360° 校園導覽</title>
   <link rel="icon" href="assets/crest.png">
   <link rel="stylesheet" href="vendor/pannellum.css">
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
   <script src="vendor/pannellum.js" defer></script>
-  <script src="app.mjs?v=2" type="module"></script>
+  <script src="app.mjs?v=3" type="module"></script>
 </head>
 <body>
   <a class="skip" href="#tour">跳到導覽</a>
@@ -58,7 +58,8 @@
           <div id="scene-overlay" class="scene-overlay" hidden>
             <span class="scene-type">360° 示範全景</span>
           </div>
-          <video id="webcam" muted playsinline hidden aria-label="手勢鏡頭預覽"></video>
+          <video id="webcam" muted playsinline hidden></video>
+          <canvas id="hand-preview" hidden role="img" aria-label="即時鏡頭預覽，顯示手部關節及指尖位置"></canvas>
         </div>
         <div class="stage-controls">
           <div class="station-now">

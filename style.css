@@ -76,7 +76,12 @@ h1 span { color: var(--red); }
 .icon-button:disabled { color: #8a929c; opacity: .7; }
 .full-button { font-size: 22px; padding: 0; margin-left: 4px; }
 .stage-notice { margin: 0; padding: 0 18px 14px; color: #8e2230; font-size: 1rem; }
-#webcam { position: absolute; z-index: 3; right: 12px; bottom: 12px; width: clamp(82px, 20%, 150px); aspect-ratio: 4 / 3; object-fit: cover; border: 2px solid white; border-radius: 9px; background: #121b2d; pointer-events: none; transform: scaleX(-1); }
+#hand-preview {
+  position: absolute; z-index: 3; right: 12px; bottom: 12px;
+  max-width: clamp(136px, 28%, 300px); max-height: 43%;
+  border: 2px solid white; border-radius: 9px; background: #121b2d;
+  pointer-events: none; transform: scaleX(-1);
+}
 .guide { background: white; border: 1px solid var(--line); border-radius: var(--radius); display: flex; flex-direction: column; min-width: 0; padding: 21px 19px 16px; }
 .route-heading { display: flex; justify-content: space-between; align-items: end; gap: 8px; margin: 0 2px 14px; }
 .overline { color: var(--red); font-size: 0.9375rem; }

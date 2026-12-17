@@ -198,7 +198,7 @@ function applyGesture(result, now) {
   if (flick.step(push, now)) {
     control.reset();
     lastGesture = now;
-    $('status').textContent = moveScene(1) ? '已去下一站。請先收返隻手。'
+    $('status').textContent = moveScene(1) ? '已向前前進一站。請先收返隻手。'
       : scene === stations.length - 1 ? '已到最後一站。' : '載入緊，請稍後再推。';
     return;
   }

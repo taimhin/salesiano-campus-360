@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-labelledby="title">
+  <title id="title">手掌放入鏡頭範圍並保持清晰</title>
+  <rect width="200" height="200" rx="18" fill="#eef4fb"/>
+  <path d="M37 48V35a10 10 0 0 1 10-10h106a10 10 0 0 1 10 10v130a10 10 0 0 1-10 10H47a10 10 0 0 1-10-10v-14M37 48H24v-9m13 0h13m113 99h13v9m-13 0h-13" fill="none" stroke="#9fb8d5" stroke-width="4" stroke-linecap="round"/>
+  <g fill="none" stroke="#62c956" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M102 155 87 122 70 110 57 94 47 79 M70 110 61 91 M87 122 84 91 82 67 80 46 M87 122 101 111 101 84 101 59 101 40 M101 111 115 114 119 90 122 69 124 53 M115 114 127 120 138 100 144 83 148 67 M87 122 101 111 115 114 127 120 102 155"/></g>
+  <g fill="#fff" stroke="#52647b" stroke-width="1.5"><circle cx="102" cy="155" r="4.5"/><circle cx="87" cy="122" r="4.5"/><circle cx="70" cy="110" r="4.5"/><circle cx="61" cy="91" r="4.5"/><circle cx="84" cy="91" r="4.5"/><circle cx="82" cy="67" r="4.5"/><circle cx="101" cy="111" r="4.5"/><circle cx="101" cy="84" r="4.5"/><circle cx="115" cy="114" r="4.5"/><circle cx="119" cy="90" r="4.5"/><circle cx="127" cy="120" r="4.5"/><circle cx="138" cy="100" r="4.5"/></g>
+  <g fill="#ffc928" stroke="#624d10" stroke-width="1.5"><circle cx="47" cy="79" r="5.5"/><circle cx="80" cy="46" r="5.5"/><circle cx="101" cy="40" r="5.5"/><circle cx="124" cy="53" r="5.5"/><circle cx="148" cy="67" r="5.5"/></g>
+  <circle cx="100" cy="27" r="5" fill="#2b63a5"/><path d="M94 27h12M100 21v12" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+</svg>

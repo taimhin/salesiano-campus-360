@@ -16,6 +16,7 @@ let lastVideoTime = -1;
 let lastRun = -1;
 let prefetched;
 let lastGesture = -Infinity;
+const initialView = { pitch: 0, yaw: 0, hfov: 95 };
 
 const sceneId = index => 'stop' + index;
 const numberLabel = index => String(index + 1).padStart(2, '0');
@@ -56,6 +57,7 @@ function updateScene() {
   $('scene-label').textContent = stations[scene].name;
   $('previous').disabled = loading || scene === 0;
   $('next').disabled = loading || scene === stations.length - 1;
+  $('reset-view').disabled = loading || !viewer?.isLoaded();
   for (const [index, item] of [...$('route-list').children].entries()) {
     const button = item.firstElementChild;
     if (index === scene) button.setAttribute('aria-current', 'step');
@@ -93,7 +95,7 @@ function installViewer() {
         }
       },
       scenes: Object.fromEntries(stations.map(({ url }, index) => [
-        sceneId(index), { panorama: url, yaw: 0, pitch: 0, hfov: 95 }
+        sceneId(index), { panorama: url, ...initialView }
       ]))
     });
     viewer.on('load', () => {
@@ -147,6 +149,9 @@ $('enter').onclick = () => {
 };
 $('previous').onclick = () => moveScene(-1);
 $('next').onclick = () => moveScene(1);
+$('reset-view').onclick = () => {
+  if (viewer?.isLoaded()) viewer.lookAt(initialView.pitch, initialView.yaw, initialView.hfov, 450);
+};
 $('fullscreen').onclick = () => {
   if (document.fullscreenElement) {
     document.exitFullscreen().catch(() => setNotice('未能離開全螢幕。'));

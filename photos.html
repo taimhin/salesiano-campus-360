@@ -6,7 +6,8 @@
   <meta name="theme-color" content="#173660">
   <title>校園照片｜重遊慈幼</title>
   <link rel="icon" href="assets/crest.png">
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=6">
+  <script src="photos.mjs?v=1" type="module"></script>
 </head>
 <body>
   <a class="skip" href="#main">跳到內容</a>
@@ -30,14 +31,33 @@
     </section>
     <section class="photo-grid" aria-label="慈幼中學校園照片">
       <figure class="photo-card">
-        <img src="assets/campus-building.jpg" alt="慈幼中學校園建築與藍天">
+        <button class="photo-open" type="button" aria-label="放大瀏覽：校園建築" data-photo="0">
+          <img src="assets/campus-building.jpg" alt="慈幼中學校園建築與藍天">
+          <span class="photo-zoom-hint" aria-hidden="true">放大檢視 ↗</span>
+        </button>
         <figcaption>校園建築</figcaption>
       </figure>
       <figure class="photo-card">
-        <img src="assets/campus-court.jpg" alt="慈幼中學校內球場及校園建築">
+        <button class="photo-open" type="button" aria-label="放大瀏覽：校內球場" data-photo="1">
+          <img src="assets/campus-court.jpg" alt="慈幼中學校內球場及校園建築">
+          <span class="photo-zoom-hint" aria-hidden="true">放大檢視 ↗</span>
+        </button>
         <figcaption>校內球場</figcaption>
       </figure>
     </section>
   </main>
+  <dialog class="photo-viewer" id="photo-viewer" aria-labelledby="viewer-title">
+    <div class="photo-viewer-head">
+      <h2 id="viewer-title"></h2>
+      <button class="icon-button photo-close" id="photo-close" type="button" aria-label="關閉相片" title="關閉相片">×</button>
+    </div>
+    <img class="photo-viewer-image" id="viewer-image" alt="">
+    <div class="photo-viewer-controls">
+      <button class="secondary-link" id="photo-previous" type="button">‹ 上一張</button>
+      <span id="photo-count" aria-live="polite"></span>
+      <button class="secondary-link" id="photo-next" type="button">下一張 ›</button>
+    </div>
+    <p class="photo-key-hint">可以用鍵盤左右方向鍵切換，按 Esc 關閉。</p>
+  </dialog>
 </body>
 </html>

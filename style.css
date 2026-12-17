@@ -72,6 +72,7 @@ h1 span { color: var(--accent); }
 .station-now strong { font-size: 1.25rem; margin-top: 2px; overflow-wrap: anywhere; }
 .controls { display: flex; gap: 7px; }
 .icon-button { display: grid; place-items: center; width: 41px; height: 41px; padding: 0 0 4px; background: white; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; font-size: 28px; line-height: 1; }
+.reset-button { padding: 0 0 2px; font-size: 26px; }
 .icon-button:hover:not(:disabled) { background: #ecf1f8; border-color: #a9b9cf; }
 .icon-button:disabled { color: #8a929c; opacity: .7; }
 .full-button { font-size: 22px; padding: 0; margin-left: 4px; }
@@ -143,6 +144,10 @@ h1 span { color: var(--accent); }
   .cover-inner { padding-bottom: 24px; }
   .stage-controls { padding-inline: 10px; }
   .station-now { gap: 7px; }
+  .controls { gap: 4px; }
+  .icon-button { width: 36px; height: 38px; }
+  .reset-button { font-size: 24px; }
+  .full-button { margin-left: 0; font-size: 20px; }
 }
 @media (max-width: 560px) {
   .header-inner { padding-block: 10px; flex-wrap: wrap; }
@@ -168,7 +173,20 @@ h1 span { color: var(--accent); }
 .guide-crest { width: 52px; height: auto; }
 .photo-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; margin: 10px 0 44px; }
 .photo-card { overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; box-shadow: 0 8px 28px #1736600c; }
-.photo-card img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
+.photo-open { position: relative; display: block; width: 100%; padding: 0; overflow: hidden; border: 0; background: #eaf1fa; text-align: left; }
+.photo-open img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; transition: transform .22s ease; }
+.photo-open:hover img { transform: scale(1.025); }
+.photo-zoom-hint { position: absolute; right: 12px; bottom: 12px; padding: 7px 11px; border: 1px solid #ffffff75; border-radius: 999px; background: #173660e8; color: #fff; font-size: .9375rem; font-weight: 700; }
+.photo-viewer { width: min(1080px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px); margin: auto; padding: 16px; overflow: auto; border: 1px solid #d7e2ef; border-radius: 16px; background: #fff; color: var(--ink); box-shadow: 0 24px 80px #071a3280; }
+.photo-viewer::backdrop { background: #09182ccc; backdrop-filter: blur(3px); }
+.photo-viewer-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
+.photo-viewer-head h2 { margin: 0; font-size: 1.375rem; }
+.photo-close { flex: 0 0 41px; padding: 0 0 4px; font-size: 30px; }
+.photo-viewer-image { display: block; width: 100%; height: min(70dvh, 760px); object-fit: contain; background: #eaf1fa; border-radius: 9px; }
+.photo-viewer-controls { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; }
+.photo-viewer-controls .secondary-link { min-width: 116px; }
+#photo-count { color: var(--muted); font-weight: 700; font-variant-numeric: tabular-nums; }
+.photo-key-hint { margin: 10px 0 0; text-align: center; color: var(--muted); font-size: .9375rem; }
 .photo-card figcaption { padding: 14px 18px 18px; font-size: 1.25rem; font-weight: 750; }
 .tutorial-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin: 8px 0 28px; }
 .tutorial-card { display: grid; grid-template-columns: minmax(120px, .65fr) 1fr; align-items: center; gap: 18px; padding: 18px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
@@ -188,6 +206,10 @@ h1 span { color: var(--accent); }
   .tutorial-card img { max-height: 145px; }
   .tutorial-actions { flex-direction: column; }
   .tutorial-actions .primary { width: 100%; }
+  .photo-viewer { width: calc(100vw - 20px); max-height: calc(100dvh - 20px); padding: 10px; }
+  .photo-viewer-image { height: min(68dvh, 620px); }
+  .photo-viewer-controls .secondary-link { min-width: 0; padding-inline: 10px; }
+  .photo-key-hint { font-size: .8125rem; }
 }
 @media print {
   @page { size: A4; margin: 15mm; }

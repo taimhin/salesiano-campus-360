@@ -1,15 +1,22 @@
 import { GestureControl, recognizesOpenPalm, shapeFeatures } from './gestures.mjs';
 
+import { watchCampus } from './campus-data.mjs?v=1';
+
 const $ = id => document.getElementById(id);
 const video = $('webcam');
 const preview = $('hand-preview');
 const ctx = preview.getContext('2d', { alpha: false });
 const fingertips = new Set([4, 8, 12, 16, 20]);
 const control = new GestureControl();
-const { stations, intro, title } = await fetch('./campus.json', {priority:'high', cache:'no-cache'}).then(r=>r.json());
-document.querySelector('.intro h1').textContent = title;
-document.querySelector('.intro-copy').textContent = intro;
-document.querySelector('.route-heading .overline').textContent = stations.every(s=>s.url.startsWith('demo-')) ? '示範路線' : '校園路線';
+let stations = [];
+function renderCampus(data) {
+  const { intro, title } = data;
+  stations = data.stations;
+  document.querySelector('.intro h1').textContent = title;
+  document.querySelector('.intro-copy').textContent = intro;
+  document.querySelector('.route-heading .overline').textContent = stations.every(s=>s.url.startsWith('demo-')) ? '示範路線' : '校園路線';
+  renderRoute();
+}
 let scene = 0;
 let viewer, loading = false;
 let recognizer, stream, starting = false, frameId;
@@ -104,11 +111,13 @@ function installViewer() {
     });
     viewer.on('load', () => {
       loading = false;
+      if (queuedCampus) { updateCampus(queuedCampus); if (loading) return; }
       setNotice();
       updateScene();
       const neighbor = stations[scene + 1];
       if (neighbor) {
         prefetched = new Image();
+        prefetched.fetchPriority = 'low';
         prefetched.src = neighbor.url;
       } else {
         prefetched = undefined;
@@ -123,6 +132,7 @@ function installViewer() {
 
 function onViewerError() {
   loading = false;
+  if (queuedCampus) { updateCampus(queuedCampus); if (loading) return; }
   updateScene();
   setNotice('未能顯示全景。可以試另一站，或者用開啟咗硬件加速嘅 Chrome 或 Edge。');
 }
@@ -166,7 +176,28 @@ $('fullscreen').onclick = () => {
   }
 };
 
-renderRoute();
+let queuedCampus;
+function updateCampus(data) {
+  if (loading) { queuedCampus = data; return; }
+  queuedCampus = null;
+  const old = stations[scene];
+  if (old && JSON.stringify(stations) === JSON.stringify(data.stations)) {
+    document.querySelector('.intro h1').textContent = data.title;
+    document.querySelector('.intro-copy').textContent = data.intro;
+    return;
+  }
+  const next = data.stations.findIndex(stop => stop.url === old?.url);
+  const changed = data.stations.length !== stations.length ||
+    data.stations.some((stop,i)=>stop.url !== stations[i]?.url);
+  scene = next < 0 ? Math.min(scene, data.stations.length-1) : next;
+  if (!old) setNotice();
+  renderCampus(data);
+  if (viewer && changed) installViewer();
+  $('enter').disabled = false;
+  $('camera').disabled = starting;
+}
+watchCampus(updateCampus, ()=>setNotice('未能載入站點，請重新整理頁面。'));
+
 
 let pausedByFist = false;
 let openSince = null;
@@ -185,9 +216,11 @@ function applyGesture(result, now) {
       const distance = i => Math.hypot(world[i].x-world[0].x, world[i].y-world[0].y, world[i].z-world[0].z);
       return distance(tip) < distance(tip-2);
     });
+    const open = category === 'Open_Palm' || (!pausedByFist && (!category || category === 'None') &&
+      recognizesOpenPalm(category, shapeFeatures(world)));
     if (fist || folded) {
       pausedByFist = true;
-    } else if (pausedByFist ? category === "Open_Palm" : recognizesOpenPalm(category, shapeFeatures(world))) {
+    } else if (open) {
       pose = { mode: 'turn', x: 1 - points[0].x, y: points[0].y };
     }
   }
@@ -199,8 +232,8 @@ function applyGesture(result, now) {
       openSince ??= now;
       lastOpen = now;
     }
-    if (openSince === null || now - openSince < 200) {
-      $('status').textContent = '視角已鎖定。移好位置後張掌解鎖。';
+    if (openSince === null || now - openSince < 120) {
+      if ($('status').textContent !== '視角已鎖定。移好位置後張掌解鎖。') $('status').textContent = '視角已鎖定。移好位置後張掌解鎖。';
       return;
     }
     pausedByFist = false;
@@ -218,18 +251,18 @@ function applyGesture(result, now) {
   if ($('status').textContent !== messages[action.mode]) $('status').textContent = messages[action.mode];
 }
 
-function drawPreview(hands) {
+function drawPreview(hands, frame) {
   const { videoWidth: w, videoHeight: h } = video;
   if (preview.width !== w || preview.height !== h) {
     preview.width = w;
     preview.height = h;
   }
   // Mirror the finished frame in CSS so the joints always match the camera image.
-  ctx.drawImage(video, 0, 0, w, h);
+  ctx.drawImage(frame ?? video, 0, 0, w, h);
   const unit = Math.min(w, h) / 200;
   for (const points of hands) {
     ctx.beginPath();
-    for (const { start, end } of recognizer.constructor.HAND_CONNECTIONS) {
+    for (const { start, end } of recognizer.connections) {
       ctx.moveTo(points[start].x * w, points[start].y * h);
       ctx.lineTo(points[end].x * w, points[end].y * h);
     }
@@ -249,26 +282,67 @@ function drawPreview(hands) {
   }
 }
 
-function loop(now) {
+let videoFrames = typeof video.requestVideoFrameCallback === 'function';
+let busy = false, generation = 0, interval = 30, averageCost = 25;
+let statsStart = 0, results = 0, frameWatchdog;
+const timing = $('hand-timing');
+function scheduleFrame() {
+  frameId = videoFrames ? video.requestVideoFrameCallback(loop) : requestAnimationFrame(loop);
+}
+async function loop(now) {
   if (!stream) return;
+  clearTimeout(frameWatchdog);
+  scheduleFrame();
+  if (busy || document.hidden || video.readyState < 2 ||
+      video.currentTime === lastVideoTime || now - lastRun < interval - 2) return;
+  lastVideoTime = video.currentTime;
+  lastRun = now;
+  const started = performance.now(), token = generation;
+  busy = true;
+  let result;
   try {
-    if (video.readyState >= 2 && video.currentTime !== lastVideoTime && now - lastRun >= 30) {
-      lastVideoTime = video.currentTime;
-      lastRun = now;
-      const result = recognizer.recognizeForVideo(video, now);
-      drawPreview(result.landmarks);
-      applyGesture(result, now);
+    result = await recognizer.run(video,started);
+    if (!result || token !== generation || !stream || document.hidden) return;
+    const cost = performance.now() - started;
+    averageCost += .2 * (cost - averageCost);
+    interval = Math.min(90, Math.max(30, averageCost * (recognizer.background ? 1.05 : 1.45)));
+    applyGesture(result, started);
+    drawPreview(result.landmarks, result.frame);
+    results++;
+    if (now - statsStart >= 1000) {
+      timing.textContent = Math.round(results * 1000 / (now - statsStart)) + ' FPS · ' +
+        Math.round(averageCost) + ' ms · ' + (recognizer.background ? '背景辨識' : '標準辨識');
+      statsStart = now;
+      results = 0;
     }
-    frameId = requestAnimationFrame(loop);
   } catch (error) {
+    if (token !== generation) return;
     console.error(error);
     stopCamera();
+    recognizer?.close();
+    recognizer = null;
     $('status').textContent = '手勢辨識中斷。請重新開啟鏡頭。';
+  } finally {
+    result?.frame?.close();
+    busy = false;
   }
 }
 
+document.addEventListener('visibilitychange', () => {
+  if (!stream) return;
+  generation++;
+  control.reset();
+  openSince = lastOpen = null;
+  statsStart = performance.now();
+  results = 0;
+});
+
 function stopCamera() {
-  cancelAnimationFrame(frameId);
+  generation++;
+  clearTimeout(frameWatchdog);
+  if (videoFrames) video.cancelVideoFrameCallback(frameId);
+  else cancelAnimationFrame(frameId);
+  timing.textContent = '';
   stream?.getTracks().forEach(track => track.stop());
   stream = null;
   video.srcObject = null;
@@ -324,65 +398,21 @@ function failure(camera, error) {
   $('retry').onclick = () => camera || retryCamera ? $('camera').click() : preload();
 }
 let retryCamera = false;
+
+let refresh = false;
 async function loadRecognizer() {
-  const controller = new AbortController();
-  const urls = [];
-  let loaded = 0;
-  // Decoded file lengths for the two bundled builds. HTTP compression varies by host.
-  let total;
-  const mb = n => (n / 1e6).toFixed(2);
-  async function read(path) {
-    let timeout;
-    function arm() {
-      clearTimeout(timeout);
-      timeout = setTimeout(() => controller.abort(), 45000);
+  phase('準備 MediaPipe');
+  const {createHandEngine} = await import('./hand-engine.mjs?v=1');
+  const mb = value => (value / 1e6).toFixed(2);
+  return createHandEngine((loaded,total,percent,cached)=>{
+    if (percent == null) {
+      phase('正在初始化模型');
+      $('bytes').textContent = (cached ? '本機快取 ' : '已讀取 ') + mb(loaded) + ' MB';
+    } else {
+      phase('載入 MediaPipe', percent);
+      $('bytes').textContent = mb(loaded) + ' / ' + mb(total) + ' MB';
     }
-    try {
-      arm();
-      const response = await fetch(path, { signal: controller.signal, priority: starting ? 'auto' : 'low' });
-      if (!response.ok) throw Error(path + ' HTTP ' + response.status);
-      const reader = response.body.getReader();
-      const parts = [];
-      while (true) {
-        const {done, value} = await reader.read();
-        if (done) break;
-        arm();
-        parts.push(value);
-        loaded += value.byteLength;
-        if (total) {
-          phase('載入 MediaPipe', Math.min(99, Math.floor(loaded * 100 / total)));
-          $('bytes').textContent = mb(loaded) + ' / ' + mb(total) + ' MB';
-        }
-      }
-      return new Blob(parts);
-    } finally { clearTimeout(timeout); }
-  }
-  function url(blob, type) {
-    const src = URL.createObjectURL(blob.slice(0, blob.size, type));
-    urls.push(src);
-    return src;
-  }
-  try {
-    phase('準備 MediaPipe');
-    const bundle = await read('./vendor/vision_bundle.mjs');
-    const { FilesetResolver, GestureRecognizer } = await import(url(bundle, 'text/javascript'));
-    const files = await FilesetResolver.forVisionTasks('./vendor/wasm');
-    total = bundle.size + 8373440 + (files.wasmBinaryPath.includes('nosimd') ? 9448638 + 204137 : 9574032 + 204284);
-    const [loader, wasm, model] = await Promise.all([
-      read(files.wasmLoaderPath), read(files.wasmBinaryPath), read('./vendor/gesture_recognizer.task')
-    ]);
-    $('bytes').textContent = '已讀取 ' + mb(loaded) + ' MB';
-    phase('正在初始化模型');
-    files.wasmLoaderPath = url(loader, 'text/javascript');
-    files.wasmBinaryPath = url(wasm, 'application/wasm');
-    return await GestureRecognizer.createFromOptions(files, {
-      runningMode: 'VIDEO', numHands: 2,
-      baseOptions: { modelAssetBuffer: new Uint8Array(await model.arrayBuffer()) }
-    });
-  } finally {
-    controller.abort();
-    urls.forEach(src => URL.revokeObjectURL(src));
-  }
+  },()=>starting,refresh);
 }
 function preload() {
   if (recognizer || pending) return pending;
@@ -390,11 +420,13 @@ function preload() {
   $('status').textContent = '預載期間可以照常瀏覽校園。';
   pending = loadRecognizer().then(model => {
     recognizer = model;
+    refresh = false;
     if (!starting) {
       finish('MediaPipe 已就緒');
       $('status').textContent = '手勢模型已就緒，按上方按鈕開啟鏡頭。';
     }
   }).catch(error => {
+    refresh = true;
     retryCamera = starting;
     failure(false, error);
   }).finally(() => { pending = null; });
@@ -420,7 +452,7 @@ $('camera').onclick = async () => {
     phase('等待鏡頭權限');
     $('status').textContent = '請允許瀏覽器使用鏡頭。';
     stream = await navigator.mediaDevices.getUserMedia({
-      video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' },
+      video: { width: { ideal: 480 }, height: { ideal: 360 }, frameRate: { ideal: 30, max: 30 }, facingMode: 'user' },
       audio: false
     });
     phase('正在啟動鏡頭');
@@ -432,7 +464,18 @@ $('camera').onclick = async () => {
     $('camera').setAttribute('aria-pressed', 'true');
     finish('手勢控制已就緒');
     $('status').textContent = '手勢辨識中。張開一隻手掌轉動視角。';
-    frameId = requestAnimationFrame(loop);
+    statsStart = performance.now();
+    results = 0;
+    scheduleFrame();
+    if (videoFrames) {
+      // Some browsers skip presentation callbacks for a hidden webcam element.
+      frameWatchdog = setTimeout(() => {
+        if (!stream) return;
+        video.cancelVideoFrameCallback(frameId);
+        videoFrames = false;
+        scheduleFrame();
+      }, 700);
+    }
   } catch (error) {
     stopCamera();
     failure(true, error);
@@ -446,11 +489,15 @@ async function schedulePreload() {
   const cover = document.querySelector('.cover-image');
   await cover.decode().catch(() => {});
   const start = () => {
+    if (document.hidden) return;
     if (!recognizer && !pending && !starting && $('retry').hidden) preload();
   };
   setTimeout(() => {
     if ('requestIdleCallback' in window) window.requestIdleCallback(start, { timeout: 4000 });
     else start();
-  }, 1500);
+  }, 350);
 }
 schedulePreload();
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && !recognizer && !pending) schedulePreload();
+});

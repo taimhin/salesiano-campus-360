@@ -7,11 +7,17 @@
   <meta name="theme-color" content="#173660">
   <title>重遊慈幼｜360° 校園導覽</title>
   <link rel="preload" as="image" href="assets/tour-cover.webp" fetchpriority="high">
+  <link rel="modulepreload" href="campus-data.mjs?v=1">
+  <script type="module" src="campus-data.mjs?v=1" async></script>
   <link rel="icon" href="assets/crest-small.webp">
   <link rel="stylesheet" href="vendor/pannellum.css">
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="style.css?v=9">
+  <link rel="modulepreload" href="gestures.mjs">
+  <link rel="modulepreload" href="trained-palm.mjs">
+  <link rel="modulepreload" href="trained-forward.mjs">
   <script src="vendor/pannellum.js" defer></script>
-  <script src="app.mjs?v=11" type="module"></script>
+  <script src="app.mjs?v=12" type="module"></script>
+  <script src="navigate.js?v=1" defer></script>
 </head>
 <body>
   <a class="skip" href="#tour">跳到導覽</a>
@@ -53,7 +59,7 @@
               <div class="cover-copy">
                 <h2>360° 校園導覽</h2>
                 <p>拖曳或張開一隻手掌轉動視角，按站點名稱換站。</p>
-                <button class="enter" id="enter" type="button">開始導覽 <span aria-hidden="true">→</span></button>
+                <button class="enter" id="enter" disabled type="button">開始導覽 <span aria-hidden="true">→</span></button>
               </div>
             </div>
           </div>
@@ -70,7 +76,7 @@
           </div>
           <div class="controls">
             <button type="button" class="icon-button" id="previous" aria-label="上一站" title="上一站" disabled>‹</button>
-            <button type="button" class="icon-button" id="next" aria-label="下一站" title="下一站">›</button>
+            <button type="button" class="icon-button" id="next" disabled aria-label="下一站" title="下一站">›</button>
             <button type="button" class="icon-button reset-button" id="reset-view" aria-label="重設視角" title="重設視角" disabled>↺</button>
             <button type="button" class="icon-button full-button" id="fullscreen" aria-label="全螢幕" title="全螢幕">⛶</button>
           </div>
@@ -82,17 +88,18 @@
       <aside class="guide">
         <div class="route-heading">
           <div><p class="overline">示範路線</p><h2>校園站點</h2></div>
-          <span class="station-count" id="station-count">6 站</span>
+          <span class="station-count" id="station-count">…</span>
         </div>
         <ol class="route-list" id="route-list" aria-label="選擇校園站點"></ol>
         <div class="camera-controls">
-          <button type="button" class="primary" id="camera" aria-pressed="false"><span class="camera-icon" aria-hidden="true"></span><span id="camera-label">開啟手勢控制</span></button>
+          <button type="button" class="primary" id="camera" disabled aria-pressed="false"><span class="camera-icon" aria-hidden="true"></span><span id="camera-label">開啟手勢控制</span></button>
           <div class="gesture-progress" id="gesture-progress" hidden>
             <div class="progress-head"><span id="progress-label">準備中</span><span id="progress-value">0%</span></div>
             <progress id="progress-bar" max="100" value="0" aria-label="MediaPipe 載入進度">0%</progress>
             <div class="progress-detail"><span id="bytes"></span><span id="elapsed"></span></div>
           </div>
           <button type="button" hidden id="retry">重新載入</button>
+          <small id="hand-timing"></small>
           <p id="status" role="status">可直接用滑鼠拖曳，毋須開鏡頭。</p>
         </div>
       </aside>

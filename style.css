@@ -231,3 +231,6 @@ h1 span { color: var(--accent); }
 .progress-detail { display:flex; justify-content:space-between; gap:6px; margin-top:6px; font-size:.86rem; color:var(--muted); font-variant-numeric:tabular-nums; }
 #retry { width:100%; margin-top:8px; border:1px solid var(--accent); color:var(--accent); background:white; border-radius:8px; padding:9px; font-weight:700; }
 #retry:hover { background:#eef4fb; }
+
+#hand-timing:not(:empty) { display:block; font-size:.88rem; color:var(--muted); margin-top:8px; font-variant-numeric:tabular-nums; }
+.photo-card { content-visibility:auto; contain-intrinsic-size:auto 355px; }

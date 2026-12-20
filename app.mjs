@@ -6,8 +6,10 @@ const preview = $('hand-preview');
 const ctx = preview.getContext('2d', { alpha: false });
 const fingertips = new Set([4, 8, 12, 16, 20]);
 const control = new GestureControl();
-const stations = ['中學部入口', '澤德樓', '思高樓', '操場', '有蓋走廊', '校園內庭']
-  .map((name, index) => ({ name, url: 'demo-' + index + '.jpg' }));
+const { stations, intro, title } = await fetch('./campus.json', {cache:'no-cache'}).then(r=>r.json());
+document.querySelector('.intro h1').textContent = title;
+document.querySelector('.intro-copy').textContent = intro;
+document.querySelector('.route-heading .overline').textContent = stations.every(s=>s.url.startsWith('demo-')) ? '示範路線' : '校園路線';
 let scene = 0;
 let viewer, loading = false;
 let recognizer, stream, starting = false, frameId;
@@ -51,6 +53,10 @@ function renderRoute() {
 }
 
 function updateScene() {
+  const stop = stations[scene];
+  document.querySelector('.scene-type').textContent = stop.url.startsWith('demo-') ? '360° 示範全景' : '360° 校園全景';
+  $('stop-description').textContent = stop.description || '';
+  $('stop-description').hidden = !stop.description;
   $('station-index').textContent = numberLabel(scene);
   $('scene-label').textContent = stations[scene].name;
   $('previous').disabled = loading || scene === 0;

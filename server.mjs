@@ -9,7 +9,7 @@ const root = path.dirname(fileURLToPath(import.meta.url));
 const port = Number(process.env.CAMPUS_PORT) || 8848;
 const url = 'http://127.0.0.1:' + port + '/';
 const types = {
-  '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.pdf': 'application/pdf',
+  '.json': 'application/json', '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.pdf': 'application/pdf',
   '.mjs': 'text/javascript; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp',
   '.wasm': 'application/wasm', '.task': 'application/octet-stream',
@@ -46,3 +46,4 @@ server.listen(port, '127.0.0.1', () => {
   console.log(url);
   openBrowser();
 });
+

@@ -1,3 +1,17 @@
+const { photos } = await fetch('./campus.json', {cache:'no-cache'}).then(r=>r.json());
+const grid = document.querySelector('.photo-grid');
+for (const photo of photos) {
+  const card = document.createElement('figure');
+  card.className = 'photo-card';
+  card.innerHTML = '<button class="photo-open" type="button"><img loading="lazy"><span class="photo-zoom-hint" aria-hidden="true">放大檢視 ↗</span></button><figcaption></figcaption>';
+  const img = card.querySelector('img');
+  img.src = photo.url;
+  img.alt = photo.description || photo.name;
+  card.querySelector('button').ariaLabel = '放大瀏覽：' + photo.name;
+  card.querySelector('figcaption').textContent = [photo.name, photo.description].filter(Boolean).join(' · ');
+  grid.append(card);
+}
+if (!photos.length) grid.textContent = '暫時未有相片。';
 const dialog = document.getElementById('photo-viewer');
 const entries = [...document.querySelectorAll('.photo-card')].map(card => ({
   button: card.querySelector('.photo-open'),
@@ -42,3 +56,4 @@ dialog.addEventListener('keydown', event => {
     showPhoto(current + 1);
   }
 });
+

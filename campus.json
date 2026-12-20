@@ -1,0 +1,48 @@
+{
+  "title": "重遊慈幼",
+  "intro": "由中學部入口出發，用手勢探索校園。",
+  "stations": [
+    {
+      "name": "中學部入口",
+      "url": "demo-0.jpg",
+      "description": ""
+    },
+    {
+      "name": "澤德樓",
+      "url": "demo-1.jpg",
+      "description": ""
+    },
+    {
+      "name": "思高樓",
+      "url": "demo-2.jpg",
+      "description": ""
+    },
+    {
+      "name": "操場",
+      "url": "demo-3.jpg",
+      "description": ""
+    },
+    {
+      "name": "有蓋走廊",
+      "url": "demo-4.jpg",
+      "description": ""
+    },
+    {
+      "name": "校園內庭",
+      "url": "demo-5.jpg",
+      "description": ""
+    }
+  ],
+  "photos": [
+    {
+      "name": "校園建築",
+      "url": "assets/campus-building.jpg",
+      "description": "慈幼中學校園建築與藍天"
+    },
+    {
+      "name": "校內球場",
+      "url": "assets/campus-court.jpg",
+      "description": "慈幼中學校內球場及校園建築"
+    }
+  ]
+}

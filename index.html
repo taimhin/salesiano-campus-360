@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="yue-Hant">
 <head>
+  <script>if(location.pathname.endsWith('/index.html')) history.replaceState(null,'','./'+location.search+location.hash)</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#173660">
@@ -8,9 +9,9 @@
   <link rel="preload" as="image" href="assets/tour-cover.webp" fetchpriority="high">
   <link rel="icon" href="assets/crest-small.webp">
   <link rel="stylesheet" href="vendor/pannellum.css">
-  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="stylesheet" href="style.css?v=8">
   <script src="vendor/pannellum.js" defer></script>
-  <script src="app.mjs?v=10" type="module"></script>
+  <script src="app.mjs?v=11" type="module"></script>
 </head>
 <body>
   <a class="skip" href="#tour">跳到導覽</a>
@@ -21,9 +22,9 @@
         <span><strong>慈幼中學</strong><small>Instituto Salesiano Macau</small></span>
       </a>
       <nav class="site-nav" aria-label="網站導覽">
-        <a class="current" aria-current="page" href="index.html">校園導覽</a>
-        <a href="photos.html">校園照片</a>
-        <a href="tutorial.html">使用教程</a>
+        <a class="current" aria-current="page" href="./">校園導覽</a>
+        <a href="photos/">校園照片</a>
+        <a href="tutorial/">使用教程</a>
       </nav>
     </div>
   </header>
@@ -99,7 +100,7 @@
 
     <section class="gesture-guide" aria-labelledby="gesture-title">
       <h2 id="gesture-title">導覽操作</h2>
-      <div><strong>單手移動</strong><p>張開手掌，向四周移動嚟轉視角。</p></div>
+      <div><strong>單手移動</strong><p>張掌轉視角。握拳移到舒服嘅位置，再張掌繼續。</p></div>
       <div><strong>切換站點</strong><p>按上一站、下一站，或者直接揀站點。</p></div>
       <div><strong>重設視角</strong><p>按 ↺ 返回目前站點嘅初始視角。</p></div>
     </section>

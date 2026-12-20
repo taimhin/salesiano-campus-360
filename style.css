@@ -1,4 +1,5 @@
 :root {
+  font-size: 90%;
   color-scheme: light;
   --ink: #172d52;
   --muted: #59667b;
@@ -39,12 +40,12 @@ button:focus-visible, a:focus-visible {
 .eyebrow, .overline, .cover-label { margin: 0; font-size: 1rem; font-weight: 800; letter-spacing: .12em; }
 .eyebrow { display: flex; align-items: center; gap: 9px; color: var(--accent); }
 .eyebrow span { width: 21px; height: 2px; background: currentColor; }
-h1 { margin: 3px 0 4px; font-size: clamp(42px,5.3vw,75px); line-height: 1.36; letter-spacing: .035em; font-weight: 900; }
+h1 { margin: 3px 0 4px; font-size: clamp(36px,4.3vw,60px); line-height: 1.36; letter-spacing: .035em; font-weight: 900; }
 h1 span { color: var(--accent); }
 .intro-copy { line-height: 1.55; margin: 0; color: var(--muted); font-size: 1.125rem; }
 .motto { border-left: 2px solid #5488c5; padding-left: 20px; margin-right: 12px; display: grid; gap: 6px; white-space: nowrap; }
 .motto span { color: var(--muted); font-size: 1rem; letter-spacing: .15em; }
-.motto strong { font-size: 23px; letter-spacing: .08em; }
+.motto strong { font-size: 20px; letter-spacing: .08em; }
 .motto small { font-family: Georgia, serif; font-size: 0.875rem; font-weight: 700; color: var(--accent); letter-spacing: .11em; }
 .tour { display: grid; grid-template-columns: minmax(0, 1fr) minmax(285px, 320px); gap: 22px; align-items: stretch; scroll-margin-top: 14px; }
 .stage { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: white; }
@@ -56,7 +57,7 @@ h1 span { color: var(--accent); }
 .cover-inner { z-index: 1; position: relative; display: flex; flex-direction: column; justify-content: space-between; align-items: start; color: white; padding: 24px clamp(23px,3vw,42px) 35px; }
 .cover-label, .scene-type { border: 1px solid #ffffff65; background: #152948ec; border-radius: 100px; padding: 7px 11px; font-size: 0.875rem; color: #fff; }
 .cover-label span { display: inline-block; vertical-align: middle; width: 6px; height: 6px; border-radius: 50%; background: #9dc9ff; margin-right: 5px; }
-.cover-copy h2 { font-size: clamp(30px,4.2vw,57px); margin: 0 0 8px; line-height: 1.15; letter-spacing: .015em; }
+.cover-copy h2 { font-size: clamp(26px,3.5vw,46px); margin: 0 0 8px; line-height: 1.15; letter-spacing: .015em; }
 .cover-copy p { text-wrap: balance; line-height: 1.5; margin: 0 0 20px; color: #f3f6fb; font-size: 1.125rem; }
 .enter, .primary { border: 1px solid transparent; border-radius: 7px; color: white; background: var(--accent); font-size: 1.125rem; font-weight: 750; padding: 10px 15px; min-height: 44px; }
 .enter { display: inline-flex; align-items: center; gap: 20px; }
@@ -139,7 +140,7 @@ h1 span { color: var(--accent); }
   .site-nav { flex-shrink: 0; gap: 16px; font-size: 1rem; }
   .motto { padding-left: 10px; margin-right: 0; }
   .intro { gap: 8px; }
-  h1 { font-size: clamp(30px, 10.3vw, 42px); }
+  h1 { font-size: clamp(28px, 8vw, 36px); }
   .motto strong { font-size: 1.125rem; }
   .motto small { font-size: .75rem; }
   .eyebrow { font-size: .875rem; letter-spacing: .075em; gap: 4px; }

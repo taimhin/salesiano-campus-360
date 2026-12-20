@@ -168,6 +168,10 @@ $('fullscreen').onclick = () => {
 
 renderRoute();
 
+let pausedByFist = false;
+let openSince = null;
+let lastOpen = null;
+
 function applyGesture(result, now) {
   const dual = result.landmarks.length === 2;
   const points = result.landmarks[0];
@@ -176,9 +180,31 @@ function applyGesture(result, now) {
   if (!dual && points && world) {
     const best = result.gestures[0]?.[0];
     const category = best?.score >= .6 ? best.categoryName : '';
-    if (recognizesOpenPalm(category, shapeFeatures(world))) {
+    const fist = best?.categoryName === 'Closed_Fist' && best.score >= .45;
+    const folded = [8,12,16,20].every(tip => {
+      const distance = i => Math.hypot(world[i].x-world[0].x, world[i].y-world[0].y, world[i].z-world[0].z);
+      return distance(tip) < distance(tip-2);
+    });
+    if (fist || folded) {
+      pausedByFist = true;
+    } else if (pausedByFist ? category === "Open_Palm" : recognizesOpenPalm(category, shapeFeatures(world))) {
       pose = { mode: 'turn', x: 1 - points[0].x, y: points[0].y };
     }
+  }
+  if (pausedByFist) {
+    // Discard all motion during repositioning, including temporary tracking loss.
+    control.reset();
+    if (!pose || now - lastOpen > 250) openSince = null;
+    if (pose) {
+      openSince ??= now;
+      lastOpen = now;
+    }
+    if (openSince === null || now - openSince < 200) {
+      $('status').textContent = '視角已鎖定。移好位置後張掌解鎖。';
+      return;
+    }
+    pausedByFist = false;
+    openSince = lastOpen = null;
   }
   const action = control.step(pose, now);
   if (viewer?.isLoaded()) {
@@ -187,7 +213,7 @@ function applyGesture(result, now) {
   }
   const messages = {
     idle: dual ? '請只舉起一隻手轉視角。' : points ? '請張開手掌轉視角。' : '未偵測到手。',
-    turn: '單手轉望中'
+    turn: '張掌轉視角，握拳暫停。'
   };
   if ($('status').textContent !== messages[action.mode]) $('status').textContent = messages[action.mode];
 }
@@ -249,6 +275,8 @@ function stopCamera() {
   preview.hidden = true;
   ctx.clearRect(0, 0, preview.width, preview.height);
   control.reset();
+  pausedByFist = false;
+  openSince = lastOpen = null;
   lastVideoTime = -1;
   lastRun = -1;
   $('camera-label').textContent = '開啟手勢控制';

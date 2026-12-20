@@ -22,7 +22,8 @@ const openBrowser = () => {
 const server = http.createServer(async (req, res) => {
   if (req.method !== 'GET' && req.method !== 'HEAD') return res.writeHead(405, { Allow: 'GET, HEAD' }).end();
   try {
-    const route = decodeURIComponent(new URL(req.url, url).pathname).replace(/^\/+/, '') || 'index.html';
+    let route = decodeURIComponent(new URL(req.url, url).pathname).replace(/^\/+/, '') || 'index.html';
+    if (route === 'photos/' || route === 'tutorial/') route += 'index.html';
     const file = path.resolve(root, route);
     const type = types[path.extname(file)];
     if (!type || !file.startsWith(root + path.sep)) return res.writeHead(404).end();

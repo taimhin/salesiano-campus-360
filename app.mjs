@@ -1,4 +1,4 @@
-import { ForwardFlick, GestureControl, recognizesOpenPalm, shapeFeatures, zoomPose } from './gestures.mjs';
+import { GestureControl, recognizesOpenPalm, shapeFeatures } from './gestures.mjs';
 
 const $ = id => document.getElementById(id);
 const video = $('webcam');
@@ -6,7 +6,6 @@ const preview = $('hand-preview');
 const ctx = preview.getContext('2d', { alpha: false });
 const fingertips = new Set([4, 8, 12, 16, 20]);
 const control = new GestureControl();
-const flick = new ForwardFlick();
 const stations = ['中學部入口', '澤德樓', '思高樓', '操場', '有蓋走廊', '校園內庭']
   .map((name, index) => ({ name, url: 'demo-' + index + '.jpg' }));
 let scene = 0;
@@ -15,7 +14,6 @@ let recognizer, stream, starting = false, frameId;
 let lastVideoTime = -1;
 let lastRun = -1;
 let prefetched;
-let lastGesture = -Infinity;
 const initialView = { pitch: 0, yaw: 0, hfov: 95 };
 
 const sceneId = index => 'stop' + index;
@@ -168,52 +166,22 @@ function applyGesture(result, now) {
   const dual = result.landmarks.length === 2;
   const points = result.landmarks[0];
   const world = result.worldLandmarks[0];
-  let push = null;
   let pose = null;
-  if (dual) {
-    const bothOpen = result.landmarks.every((_, index) => {
-      const best = result.gestures[index]?.[0];
-      const category = best?.score >= .6 ? best.categoryName : '';
-      const hand = result.worldLandmarks[index];
-      return recognizesOpenPalm(category, hand ? shapeFeatures(hand) : null);
-    });
-    if (bothOpen) {
-      const [a, b] = result.landmarks.map(hand => hand[9]);
-      pose = { mode: 'dual', gap: Math.hypot((a.x - b.x) * video.videoWidth / video.videoHeight, a.y - b.y) };
-    }
-  } else if (points && world) {
+  if (!dual && points && world) {
     const best = result.gestures[0]?.[0];
     const category = best?.score >= .6 ? best.categoryName : '';
-    const dist = (a, b) => Math.hypot(
-      (points[a].x - points[b].x) * video.videoWidth, (points[a].y - points[b].y) * video.videoHeight
-    );
-    const palm = dist(0, 9);
     if (recognizesOpenPalm(category, shapeFeatures(world))) {
       pose = { mode: 'turn', x: 1 - points[0].x, y: points[0].y };
-      push = { size: (palm + dist(5, 17)) / (2 * video.videoHeight), x: points[9].x, y: points[9].y };
-    } else if (palm > 12 && zoomPose(world)) {
-      pose = { mode: 'zoom', gap: dist(4, 8) / palm };
     }
-  }
-  if (flick.step(push, now)) {
-    control.reset();
-    lastGesture = now;
-    $('status').textContent = moveScene(1) ? '已向前前進一站。請先收返隻手。'
-      : scene === stations.length - 1 ? '已到最後一站。' : '載入緊，請稍後再推。';
-    return;
   }
   const action = control.step(pose, now);
   if (viewer?.isLoaded()) {
     if (action.dx) viewer.setYaw(viewer.getYaw() + 215 * action.dx, false);
     if (action.dy) viewer.setPitch(Math.max(-85, Math.min(85, viewer.getPitch() - 140 * action.dy)), false);
-    if (action.zoom) viewer.setHfov(Math.max(35, Math.min(110, viewer.getHfov() - (action.mode === 'dual' ? 100 : 45) * action.zoom)), false);
   }
-  if (now - lastGesture < 900) return;
   const messages = {
-    idle: dual ? '已偵測雙手。張開兩隻手掌可縮放。' : points ? '已偵測到手。張開手掌可轉望。' : '未偵測到手。',
-    dual: '雙手縮放中',
-    turn: '單手轉望中',
-    zoom: '兩指縮放中'
+    idle: dual ? '請只舉起一隻手轉視角。' : points ? '請張開手掌轉視角。' : '未偵測到手。',
+    turn: '單手轉望中'
   };
   if ($('status').textContent !== messages[action.mode]) $('status').textContent = messages[action.mode];
 }
@@ -275,10 +243,8 @@ function stopCamera() {
   preview.hidden = true;
   ctx.clearRect(0, 0, preview.width, preview.height);
   control.reset();
-  flick.reset();
   lastVideoTime = -1;
   lastRun = -1;
-  lastGesture = -Infinity;
   $('camera-label').textContent = '開啟手勢控制';
   $('camera').setAttribute('aria-pressed', 'false');
 }

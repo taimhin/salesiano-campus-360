@@ -6,7 +6,7 @@ const preview = $('hand-preview');
 const ctx = preview.getContext('2d', { alpha: false });
 const fingertips = new Set([4, 8, 12, 16, 20]);
 const control = new GestureControl();
-const { stations, intro, title } = await fetch('./campus.json', {cache:'no-cache'}).then(r=>r.json());
+const { stations, intro, title } = await fetch('./campus.json', {priority:'high', cache:'no-cache'}).then(r=>r.json());
 document.querySelector('.intro h1').textContent = title;
 document.querySelector('.intro-copy').textContent = intro;
 document.querySelector('.route-heading .overline').textContent = stations.every(s=>s.url.startsWith('demo-')) ? '示範路線' : '校園路線';
@@ -311,7 +311,7 @@ async function loadRecognizer() {
     }
     try {
       arm();
-      const response = await fetch(path, { signal: controller.signal });
+      const response = await fetch(path, { signal: controller.signal, priority: starting ? 'auto' : 'low' });
       if (!response.ok) throw Error(path + ' HTTP ' + response.status);
       const reader = response.body.getReader();
       const parts = [];
@@ -414,4 +414,15 @@ $('camera').onclick = async () => {
   }
 };
 window.addEventListener('pagehide', stopCamera);
-preload();
+async function schedulePreload() {
+  const cover = document.querySelector('.cover-image');
+  await cover.decode().catch(() => {});
+  const start = () => {
+    if (!recognizer && !pending && !starting && $('retry').hidden) preload();
+  };
+  setTimeout(() => {
+    if ('requestIdleCallback' in window) window.requestIdleCallback(start, { timeout: 4000 });
+    else start();
+  }, 1500);
+}
+schedulePreload();

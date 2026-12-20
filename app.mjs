@@ -16,6 +16,14 @@ let recognizer, stream, starting = false, frameId;
 let lastVideoTime = -1;
 let lastRun = -1;
 let prefetched;
+const progress = (value, label) => {
+  const box = $('gesture-progress');
+  box.hidden = false;
+  $('progress-bar').value = value;
+  $('progress-value').textContent = String(value) + '%';
+  $('progress-label').textContent = label;
+};
+const hideProgress = () => { $('gesture-progress').hidden = true; };
 const initialView = { pitch: 0, yaw: 0, hfov: 95 };
 
 const sceneId = index => 'stop' + index;
@@ -252,6 +260,7 @@ function stopCamera() {
   lastVideoTime = -1;
   lastRun = -1;
   $('camera-label').textContent = '開啟手勢控制';
+  hideProgress();
   $('camera').setAttribute('aria-pressed', 'false');
 }
 
@@ -280,23 +289,32 @@ $('camera').onclick = async () => {
       return;
     }
     showScene(scene);
-    $('status').textContent = '載入 MediaPipe 模型中，第一次開啟需時較長。';
+    progress(8, '準備 MediaPipe');
+    $('status').textContent = '正在準備 MediaPipe，第一次開啟需時較長。';
+    progress(25, '載入辨識程式');
     recognizer ??= await loadRecognizer();
+    progress(68, 'MediaPipe 模型已載入');
     $('status').textContent = '請允許瀏覽器使用鏡頭。';
+    progress(78, '等待鏡頭權限');
     stream = await navigator.mediaDevices.getUserMedia({
       video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' },
       audio: false
     });
     video.srcObject = stream;
     await video.play();
+    progress(92, '啟動鏡頭');
     drawPreview([]);
     preview.hidden = false;
     $('camera-label').textContent = '關閉手勢控制';
     $('camera').setAttribute('aria-pressed', 'true');
+    progress(100, '手勢控制已準備');
+    $('status').textContent = '手勢辨識中。張開一隻手掌轉動視角。';
+    setTimeout(hideProgress, 900);
     frameId = requestAnimationFrame(loop);
   } catch (error) {
     console.error(error);
     stopCamera();
+    hideProgress();
     $('status').textContent = error.name === 'NotAllowedError'
       ? '請喺瀏覽器網址列允許使用鏡頭。'
       : '未能啟動手勢控制。請檢查鏡頭連接。';

@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="vendor/pannellum.css">
   <link rel="stylesheet" href="style.css?v=6">
   <script src="vendor/pannellum.js" defer></script>
-  <script src="app.mjs?v=7" type="module"></script>
+  <script src="app.mjs?v=8" type="module"></script>
 </head>
 <body>
   <a class="skip" href="#tour">跳到導覽</a>
@@ -85,6 +85,10 @@
         <ol class="route-list" id="route-list" aria-label="選擇校園站點"></ol>
         <div class="camera-controls">
           <button type="button" class="primary" id="camera" aria-pressed="false"><span class="camera-icon" aria-hidden="true"></span><span id="camera-label">開啟手勢控制</span></button>
+          <div class="gesture-progress" id="gesture-progress" hidden>
+            <div class="progress-head"><span id="progress-label">準備中</span><span id="progress-value">0%</span></div>
+            <progress id="progress-bar" max="100" value="0" aria-label="MediaPipe 載入進度">0%</progress>
+          </div>
           <p id="status" role="status">可直接用滑鼠拖曳，毋須開鏡頭。</p>
         </div>
       </aside>

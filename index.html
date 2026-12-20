@@ -7,9 +7,9 @@
   <title>重遊慈幼｜360° 校園導覽</title>
   <link rel="icon" href="assets/crest.png">
   <link rel="stylesheet" href="vendor/pannellum.css">
-  <link rel="stylesheet" href="style.css?v=6">
+  <link rel="stylesheet" href="style.css?v=7">
   <script src="vendor/pannellum.js" defer></script>
-  <script src="app.mjs?v=8" type="module"></script>
+  <script src="app.mjs?v=9" type="module"></script>
 </head>
 <body>
   <a class="skip" href="#tour">跳到導覽</a>
@@ -88,7 +88,9 @@
           <div class="gesture-progress" id="gesture-progress" hidden>
             <div class="progress-head"><span id="progress-label">準備中</span><span id="progress-value">0%</span></div>
             <progress id="progress-bar" max="100" value="0" aria-label="MediaPipe 載入進度">0%</progress>
+            <div class="progress-detail"><span id="bytes"></span><span id="elapsed"></span></div>
           </div>
+          <button type="button" hidden id="retry">重新載入</button>
           <p id="status" role="status">可直接用滑鼠拖曳，毋須開鏡頭。</p>
         </div>
       </aside>

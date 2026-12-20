@@ -16,14 +16,6 @@ let recognizer, stream, starting = false, frameId;
 let lastVideoTime = -1;
 let lastRun = -1;
 let prefetched;
-const progress = (value, label) => {
-  const box = $('gesture-progress');
-  box.hidden = false;
-  $('progress-bar').value = value;
-  $('progress-value').textContent = String(value) + '%';
-  $('progress-label').textContent = label;
-};
-const hideProgress = () => { $('gesture-progress').hidden = true; };
 const initialView = { pitch: 0, yaw: 0, hfov: 95 };
 
 const sceneId = index => 'stop' + index;
@@ -264,16 +256,122 @@ function stopCamera() {
   $('camera').setAttribute('aria-pressed', 'false');
 }
 
-async function loadRecognizer() {
-  const { FilesetResolver, GestureRecognizer } = await import('./vendor/vision_bundle.mjs');
-  const fileset = await FilesetResolver.forVisionTasks('./vendor/wasm');
-  return GestureRecognizer.createFromOptions(fileset, {
-    runningMode: 'VIDEO',
-    numHands: 2,
-    baseOptions: { modelAssetPath: './vendor/gesture_recognizer.task' }
-  });
+let pending, timer, began, autoHide;
+function hideProgress() {
+  clearTimeout(autoHide);
+  clearInterval(timer);
+  $('gesture-progress').hidden = true;
 }
-
+function phase(label, percent) {
+  $('progress-label').textContent = label;
+  $('progress-value').textContent = percent == null ? '' : percent + '%';
+  if (percent == null) $('progress-bar').removeAttribute('value');
+  else $('progress-bar').value = percent;
+}
+function tick() {
+  $('elapsed').textContent = ((performance.now() - began) / 1000).toFixed(1) + ' 秒';
+}
+function begin() {
+  hideProgress();
+  began = performance.now();
+  $('retry').hidden = true;
+  $('gesture-progress').hidden = false;
+  $('bytes').textContent = '';
+  tick();
+  timer = setInterval(tick, 200);
+}
+function finish(label) {
+  clearInterval(timer);
+  tick();
+  phase(label, 100);
+  autoHide = setTimeout(hideProgress, 1800);
+}
+function failure(camera, error) {
+  hideProgress();
+  console.error(error);
+  $('status').textContent = !camera ? 'MediaPipe 載入失敗，請檢查網絡再試。'
+    : error.name === 'NotAllowedError' ? '請先允許瀏覽器使用鏡頭，再試一次。' : '未能啟動鏡頭，請檢查連接再試。';
+  $('retry').hidden = false;
+  $('retry').textContent = camera ? '重試鏡頭' : '重新載入 MediaPipe';
+  $('retry').onclick = () => camera || retryCamera ? $('camera').click() : preload();
+}
+let retryCamera = false;
+async function loadRecognizer() {
+  const controller = new AbortController();
+  const urls = [];
+  let loaded = 0;
+  // Decoded file lengths for the two bundled builds. HTTP compression varies by host.
+  let total;
+  const mb = n => (n / 1e6).toFixed(2);
+  async function read(path) {
+    let timeout;
+    function arm() {
+      clearTimeout(timeout);
+      timeout = setTimeout(() => controller.abort(), 45000);
+    }
+    try {
+      arm();
+      const response = await fetch(path, { signal: controller.signal });
+      if (!response.ok) throw Error(path + ' HTTP ' + response.status);
+      const reader = response.body.getReader();
+      const parts = [];
+      while (true) {
+        const {done, value} = await reader.read();
+        if (done) break;
+        arm();
+        parts.push(value);
+        loaded += value.byteLength;
+        if (total) {
+          phase('載入 MediaPipe', Math.min(99, Math.floor(loaded * 100 / total)));
+          $('bytes').textContent = mb(loaded) + ' / ' + mb(total) + ' MB';
+        }
+      }
+      return new Blob(parts);
+    } finally { clearTimeout(timeout); }
+  }
+  function url(blob, type) {
+    const src = URL.createObjectURL(blob.slice(0, blob.size, type));
+    urls.push(src);
+    return src;
+  }
+  try {
+    phase('準備 MediaPipe');
+    const bundle = await read('./vendor/vision_bundle.mjs');
+    const { FilesetResolver, GestureRecognizer } = await import(url(bundle, 'text/javascript'));
+    const files = await FilesetResolver.forVisionTasks('./vendor/wasm');
+    total = bundle.size + 8373440 + (files.wasmBinaryPath.includes('nosimd') ? 9448638 + 204137 : 9574032 + 204284);
+    const [loader, wasm, model] = await Promise.all([
+      read(files.wasmLoaderPath), read(files.wasmBinaryPath), read('./vendor/gesture_recognizer.task')
+    ]);
+    $('bytes').textContent = '已讀取 ' + mb(loaded) + ' MB';
+    phase('正在初始化模型');
+    files.wasmLoaderPath = url(loader, 'text/javascript');
+    files.wasmBinaryPath = url(wasm, 'application/wasm');
+    return await GestureRecognizer.createFromOptions(files, {
+      runningMode: 'VIDEO', numHands: 2,
+      baseOptions: { modelAssetBuffer: new Uint8Array(await model.arrayBuffer()) }
+    });
+  } finally {
+    controller.abort();
+    urls.forEach(src => URL.revokeObjectURL(src));
+  }
+}
+function preload() {
+  if (recognizer || pending) return pending;
+  begin();
+  $('status').textContent = '預載期間可以照常瀏覽校園。';
+  pending = loadRecognizer().then(model => {
+    recognizer = model;
+    if (!starting) {
+      finish('MediaPipe 已就緒');
+      $('status').textContent = '手勢模型已就緒，按上方按鈕開啟鏡頭。';
+    }
+  }).catch(error => {
+    retryCamera = starting;
+    failure(false, error);
+  }).finally(() => { pending = null; });
+  return pending;
+}
 $('camera').onclick = async () => {
   if (starting) return;
   if (stream) {
@@ -284,43 +382,36 @@ $('camera').onclick = async () => {
   starting = true;
   $('camera').disabled = true;
   try {
-    if (!navigator.mediaDevices?.getUserMedia) {
-      $('status').textContent = '請用 HTTPS 網址或本機啟動檔開啟鏡頭。';
-      return;
-    }
     showScene(scene);
-    progress(8, '準備 MediaPipe');
-    $('status').textContent = '正在準備 MediaPipe，第一次開啟需時較長。';
-    progress(25, '載入辨識程式');
-    recognizer ??= await loadRecognizer();
-    progress(68, 'MediaPipe 模型已載入');
+    if (!recognizer) {
+      const ready = preload();
+      $('status').textContent = '模型就緒後會要求鏡頭權限。';
+      await ready;
+      if (!recognizer) return;
+    } else begin();
+    phase('等待鏡頭權限');
     $('status').textContent = '請允許瀏覽器使用鏡頭。';
-    progress(78, '等待鏡頭權限');
     stream = await navigator.mediaDevices.getUserMedia({
       video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' },
       audio: false
     });
+    phase('正在啟動鏡頭');
     video.srcObject = stream;
     await video.play();
-    progress(92, '啟動鏡頭');
     drawPreview([]);
     preview.hidden = false;
     $('camera-label').textContent = '關閉手勢控制';
     $('camera').setAttribute('aria-pressed', 'true');
-    progress(100, '手勢控制已準備');
+    finish('手勢控制已就緒');
     $('status').textContent = '手勢辨識中。張開一隻手掌轉動視角。';
-    setTimeout(hideProgress, 900);
     frameId = requestAnimationFrame(loop);
   } catch (error) {
-    console.error(error);
     stopCamera();
-    hideProgress();
-    $('status').textContent = error.name === 'NotAllowedError'
-      ? '請喺瀏覽器網址列允許使用鏡頭。'
-      : '未能啟動手勢控制。請檢查鏡頭連接。';
+    failure(true, error);
   } finally {
     starting = false;
     $('camera').disabled = false;
   }
 };
 window.addEventListener('pagehide', stopCamera);
+preload();

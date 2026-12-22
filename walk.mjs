@@ -5,7 +5,7 @@ export const wrapAngle = degrees => ((degrees % 360) + 540) % 360 - 180;
 export function walkMap(station) {
   const map = new Map();
   function add(id, url, heading = 0) {
-    map.set(id, { id, url, heading, index: map.size, paths: [] });
+    map.set(id, { id, url, heading: Number.isFinite(heading) ? heading : 0, index: map.size, paths: [] });
   }
   add('root', station.url);
   for (const point of station.points ?? []) add(point.id, point.url, point.heading);

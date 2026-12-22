@@ -1,6 +1,7 @@
 import { ForwardFlick, GestureControl, recognizesOpenPalm, shapeFeatures } from './gestures.mjs';
 
 import { watchCampus } from './campus-data.mjs?v=1';
+import { walkMap, inFront, wrapAngle } from './walk.mjs?v=1';
 
 const $ = id => document.getElementById(id);
 const video = $('webcam');
@@ -11,12 +12,23 @@ const control = new GestureControl();
 const push = new ForwardFlick();
 let pushNoticeUntil = 0;
 let stations = [];
+let walks = [];
+let pointId = 'root';
+const practice = new URLSearchParams(location.search).get('practice') === 'push';
+const position = () => walks[scene].get(pointId);
 function renderCampus(data) {
   const { intro, title } = data;
   stations = data.stations;
+  walks = stations.map(walkMap);
+  if (!walks[scene].has(pointId)) pointId = 'root';
   document.querySelector('.intro h1').textContent = title;
   document.querySelector('.intro-copy').textContent = intro;
-  document.querySelector('.route-heading .overline').textContent = stations.every(s=>s.url.startsWith('demo-')) ? '示範路線' : '校園路線';
+  const canWalk = walks.some(map => map.size > 1);
+  document.querySelector('.cover-copy p').textContent = canWalk
+    ? '張掌轉視角，對準行走方向，向鏡頭推一下。'
+    : '用滑鼠拖曳或張掌轉視角。';
+  $('practice-link').hidden = canWalk;
+  document.querySelector('.route-heading .overline').textContent = practice || stations.every(s=>s.url.startsWith('demo-')) ? '示範路線' : '校園路線';
   renderRoute();
 }
 let scene = 0;
@@ -27,7 +39,7 @@ let lastRun = -1;
 let prefetched;
 const initialView = { pitch: 0, yaw: 0, hfov: 95 };
 
-const sceneId = index => 'stop' + index;
+const sceneId = (index, id) => 'stop' + index + '-' + id;
 const numberLabel = index => String(index + 1).padStart(2, '0');
 
 function setNotice(text = '') {
@@ -63,7 +75,9 @@ function renderRoute() {
 
 function updateScene() {
   const stop = stations[scene];
-  document.querySelector('.scene-type').textContent = stop.url.startsWith('demo-') ? '360° 示範全景' : '360° 校園全景';
+  const type = practice ? '模擬中庭' : position().url.startsWith('demo-') ? '360° 示範全景' : '360° 校園全景';
+  document.querySelector('.scene-type').textContent = type + (walks[scene].size > 1
+    ? ' · 位置 ' + numberLabel(position().index) : '');
   $('stop-description').textContent = stop.description || '';
   $('stop-description').hidden = !stop.description;
   $('station-index').textContent = numberLabel(scene);
@@ -86,15 +100,101 @@ function updateScene() {
   }
 }
 
-function installViewer() {
+let compassTimer, preloadTimer, hideHint;
+function stopWalkingUI() {
+  clearInterval(compassTimer);
+  clearTimeout(preloadTimer);
+  clearTimeout(hideHint);
+  $('walk').hidden = true;
+  $('walk-hint').hidden = true;
+  prefetched = undefined;
+}
+
+function startWalkingUI() {
+  stopWalkingUI();
+  const { paths } = position();
+  if (!paths.length) return;
+  const dots = paths.map(path => {
+    const dot = document.createElement('i');
+    dot.style.transform = 'rotate(' + path.yaw + 'deg) translateY(-16px)';
+    return dot;
+  });
+  $('walk-dots').replaceChildren(...dots);
+  $('walk').hidden = false;
+  let previousYaw, previousTarget, previousFov;
+  function refresh() {
+    if (loading || document.hidden || !viewer?.isLoaded()) return;
+    const yaw = viewer.getYaw(), fov = viewer.getHfov();
+    if (yaw === previousYaw && fov === previousFov) return;
+    previousYaw = yaw;
+    previousFov = fov;
+    const { target, turn } = inFront(paths, yaw, fov);
+    $('walk-dots').style.transform = 'rotate(' + -yaw + 'deg)';
+    $('walk').disabled = !target;
+    const label = target ? '前進 ' + target.distance + ' 米'
+      : Math.abs(turn) > 165 ? '轉身望後面' : (turn < 0 ? '向左轉 ' : '向右轉 ') + Math.round(Math.abs(turn)) + '°';
+    if ($('walk-label').textContent !== label) $('walk-label').textContent = label;
+    if (previousTarget === target) return;
+    previousTarget = target;
+    dots.forEach((dot, i) => dot.classList.toggle('aimed', paths[i] === target));
+    // Don't fetch every panorama a passing glance sweeps across.
+    clearTimeout(preloadTimer);
+    if (target && !navigator.connection?.saveData) {
+      preloadTimer = setTimeout(() => {
+        prefetched = new Image();
+        prefetched.fetchPriority = 'low';
+        prefetched.src = walks[scene].get(target.to).url;
+      }, 300);
+    }
+  }
+  refresh();
+  compassTimer = setInterval(refresh, 80);
+}
+
+function advanceInView() {
+  if (loading || !viewer?.isLoaded()) return;
+  const current = position();
+  const yaw = viewer.getYaw();
+  const { target } = inFront(current.paths, yaw, viewer.getHfov());
+  if (!target) {
+    const msg = current.paths.length ? '前方冇行走點，請轉一轉方向。' : '呢個場景未有相連嘅行走點。';
+    $('walk-hint').textContent = msg;
+    $('walk-hint').hidden = false;
+    clearTimeout(hideHint);
+    hideHint = setTimeout(() => { $('walk-hint').hidden = true; }, 1800);
+    return msg;
+  }
+  const next = walks[scene].get(target.to);
+  const facing = wrapAngle(yaw + current.heading - next.heading);
+  viewer.stopMovement();
+  stopWalkingUI();
+  loading = true;
+  control.reset();
+  push.step(null);
+  pointId = next.id;
+  updateScene();
+  viewer.loadScene(sceneId(scene, pointId), viewer.getPitch(), facing, viewer.getHfov());
+  return '前進 ' + target.distance + ' 米。收手後可再推。';
+}
+$('walk').onclick = advanceInView;
+
+function installViewer(view = initialView) {
+  stopWalkingUI();
   viewer?.destroy();
   viewer = null;
   loading = true;
   updateScene();
   try {
+    const scenes = {};
+    walks.forEach((map, index) => {
+      for (const point of map.values()) {
+        const pose = index === scene && point.id === pointId ? view : initialView;
+        scenes[sceneId(index, point.id)] = { panorama: point.url, ...pose };
+      }
+    });
     viewer = window.pannellum.viewer('panorama', {
       default: {
-        firstScene: sceneId(scene),
+        firstScene: sceneId(scene, pointId),
         type: 'equirectangular',
         autoLoad: true,
         showFullscreenCtrl: false,
@@ -107,23 +207,14 @@ function installViewer() {
           fileAccessError: '未能載入全景相。'
         }
       },
-      scenes: Object.fromEntries(stations.map(({ url }, index) => [
-        sceneId(index), { panorama: url, ...initialView }
-      ]))
+      scenes
     });
     viewer.on('load', () => {
       loading = false;
       if (queuedCampus) { updateCampus(queuedCampus); if (loading) return; }
       setNotice();
       updateScene();
-      const neighbor = stations[scene + 1];
-      if (neighbor) {
-        prefetched = new Image();
-        prefetched.fetchPriority = 'low';
-        prefetched.src = neighbor.url;
-      } else {
-        prefetched = undefined;
-      }
+      startWalkingUI();
     });
     viewer.on('error', onViewerError);
   } catch (error) {
@@ -133,6 +224,7 @@ function installViewer() {
 }
 
 function onViewerError() {
+  stopWalkingUI();
   loading = false;
   if (queuedCampus) { updateCampus(queuedCampus); if (loading) return; }
   updateScene();
@@ -148,13 +240,15 @@ function showScene(index) {
   $('scene-overlay').hidden = false;
   const previous = scene;
   scene = index;
+  if (index !== previous || !viewer?.isLoaded()) pointId = 'root';
   setNotice();
   if (!viewer?.isLoaded()) {
     installViewer();
   } else if (index !== previous) {
+    stopWalkingUI();
     loading = true;
     updateScene();
-    viewer.loadScene(sceneId(index));
+    viewer.loadScene(sceneId(index, pointId), initialView.pitch, initialView.yaw, initialView.hfov);
   }
   return true;
 }
@@ -192,21 +286,37 @@ function updateCampus(data) {
     return;
   }
   const next = data.stations.findIndex(stop => stop.url === old?.url);
-  const changed = data.stations.length !== stations.length ||
-    data.stations.some((stop,i)=>stop.url !== stations[i]?.url);
+  const changed = data.stations.length !== stations.length || data.stations.some((stop,i)=>
+    stop.url !== stations[i]?.url || JSON.stringify(stop.points) !== JSON.stringify(stations[i]?.points));
+  const keep = next >= 0 && viewer?.isLoaded() && (pointId === 'root' ||
+    data.stations[next].points?.some(point => point.id === pointId && point.url === position().url));
+  const pose = keep ? { pitch: viewer.getPitch(), yaw: viewer.getYaw(), hfov: viewer.getHfov() } : initialView;
+  if (!keep) pointId = 'root';
   scene = next < 0 ? Math.min(scene, data.stations.length-1) : next;
   if (!old) setNotice();
   renderCampus(data);
-  if (viewer && changed) installViewer();
+  if (viewer && changed) installViewer(pose);
   $('enter').disabled = false;
   $('camera').disabled = starting;
 }
 // The practice link uses only bundled examples and never changes the published route.
-if (new URLSearchParams(location.search).get('practice') === 'push') {
+if (practice) {
+  document.querySelector('.cover-label').textContent = '模擬中庭 · 非校園實景';
+  document.querySelector('.cover-copy h2').textContent = '方向練習';
+  document.querySelector('.cover-image').src = 'assets/practice/entry.jpg';
+  document.querySelector('.cover-image').alt = '模擬中庭的十字步道';
   updateCampus({
     title: '手勢練習',
-    intro: '開啟手勢控制，張掌向鏡頭推一下，試下由第一站行到第三站。',
-    stations: [0,1,2].map(i=>({name: '示範站點 ' + (i+1), url: 'demo-' + i + '.jpg'}))
+    intro: '先行到中庭中央，再望向 A、B、C 或 D 前推。亦可以用滑鼠拖曳，再按「前進」。',
+    stations: [{
+      name: '中庭練習場', url: 'assets/practice/entry.jpg',
+      points: [
+        { id: 'cross', from: 'root', yaw: 0, distance: 3, url: 'assets/practice/cross.jpg' },
+        { id: 'front', from: 'cross', yaw: 0, distance: 3, url: 'assets/practice/front.jpg' },
+        { id: 'right', from: 'cross', yaw: 90, distance: 3, url: 'assets/practice/right.jpg' },
+        { id: 'left', from: 'cross', yaw: -90, distance: 3, url: 'assets/practice/left.jpg' }
+      ]
+    }]
   });
 } else {
   watchCampus(updateCampus, ()=>setNotice('未能載入站點，請重新整理頁面。'));
@@ -269,15 +379,12 @@ function applyGesture(result, now) {
   const sample = pose && !loading && viewer?.isLoaded() ? palmSample(points) : null;
   if (push.step(sample, now)) {
     control.reset();
-    const moved = moveScene(1);
-    $('status').textContent = moved
-      ? '前進到「' + stations[scene].name + '」。收手後可再推。'
-      : stations.length === 1 ? '目前只有一站，未有下一站。' : '已到最後一站。';
+    $('status').textContent = advanceInView();
     pushNoticeUntil = now + 1200;
     return;
   }
   // The return stroke should not move the new view.
-  if (now - push.lastFire < 650) {
+  if (loading || now - push.lastFire < 650) {
     control.reset();
     return;
   }
@@ -289,7 +396,8 @@ function applyGesture(result, now) {
   if (now < pushNoticeUntil) return;
   const messages = {
     idle: dual ? '請只舉起一隻手轉視角。' : points ? '請張開手掌轉視角。' : '未偵測到手。',
-    turn: '張掌轉視角，握拳鎖定，向前推一站。'
+    turn: position().paths.length ? '張掌轉視角，握拳鎖定，向前推到眼前嘅行走點。'
+      : '張掌轉視角，握拳鎖定。呢度未有行走點。'
   };
   if ($('status').textContent !== messages[action.mode]) $('status').textContent = messages[action.mode];
 }
@@ -509,7 +617,7 @@ $('camera').onclick = async () => {
     $('camera-label').textContent = '關閉手勢控制';
     $('camera').setAttribute('aria-pressed', 'true');
     finish('手勢控制已就緒');
-    $('status').textContent = '張掌轉視角，向鏡頭快推一下前進一站。';
+    $('status').textContent = '張掌轉視角，對準行走方向後向鏡頭快推一下。';
     statsStart = performance.now();
     results = 0;
     scheduleFrame();

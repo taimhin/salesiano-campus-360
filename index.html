@@ -11,12 +11,13 @@
   <script type="module" src="campus-data.mjs?v=1" async></script>
   <link rel="icon" href="assets/crest-small.webp">
   <link rel="stylesheet" href="vendor/pannellum.css">
-  <link rel="stylesheet" href="style.css?v=9">
+  <link rel="stylesheet" href="style.css?v=11">
+  <link rel="modulepreload" href="walk.mjs?v=1">
   <link rel="modulepreload" href="gestures.mjs">
   <link rel="modulepreload" href="trained-palm.mjs">
   <link rel="modulepreload" href="trained-forward.mjs">
   <script src="vendor/pannellum.js" defer></script>
-  <script src="app.mjs?v=13" type="module"></script>
+  <script src="app.mjs?v=14" type="module"></script>
   <script src="navigate.js?v=1" defer></script>
 </head>
 <body>
@@ -58,14 +59,20 @@
               <p class="cover-label"><span></span> 校網實景照片</p>
               <div class="cover-copy">
                 <h2>360° 校園導覽</h2>
-                <p>張開手掌轉視角，向鏡頭快推一下前進一站。</p>
+                <p>張掌轉視角，對準行走方向，向鏡頭推一下。</p>
                 <button class="enter" id="enter" disabled type="button">開始導覽 <span aria-hidden="true">→</span></button>
+                <a id="practice-link" href="./?practice=push#tour" hidden>試行模擬中庭</a>
               </div>
             </div>
           </div>
           <div id="scene-overlay" class="scene-overlay" hidden>
             <span class="scene-type">360° 示範全景</span>
           </div>
+          <button type="button" id="walk" hidden disabled>
+            <span class="walk-compass" aria-hidden="true"><span id="walk-dots"></span></span>
+            <span id="walk-label"></span>
+          </button>
+          <span id="walk-hint" hidden></span>
           <video id="webcam" muted playsinline hidden></video>
           <canvas id="hand-preview" hidden role="img" aria-label="即時鏡頭預覽，顯示手部關節及指尖位置"></canvas>
         </div>
@@ -108,8 +115,8 @@
     <section class="gesture-guide" aria-labelledby="gesture-title">
       <h2 id="gesture-title">導覽操作</h2>
       <div><strong>單手移動</strong><p>張掌轉視角。握拳移到舒服嘅位置，再張掌繼續。</p></div>
-      <div><strong>前推一站</strong><p>單手張掌向鏡頭快推一下，再收返隻手。亦可以按站點名稱換站。</p></div>
-      <div><strong>重設視角</strong><p>按 ↺ 返回目前站點嘅初始視角。</p></div>
+      <div><strong>向前行</strong><p>望向想行嘅方向，張掌快推一下再收手。只行到前方最近嘅相連位置，唔會換場景。</p></div>
+      <div><strong>轉身折返</strong><p>轉身望向來路，再推一下就可以行返去。想換場景，請按站點名稱。</p></div>
     </section>
 
   </main>

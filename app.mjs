@@ -324,6 +324,9 @@ if (practice) {
 
 
 let pausedByFist = false;
+let pausedByLeavingFrame = false;
+let handAwaySince = null;
+let handBackSince = null;
 let openSince = null;
 let lastOpen = null;
 
@@ -358,6 +361,37 @@ function applyGesture(result, now) {
     } else if (open) {
       pose = { mode: 'turn', x: 1 - points[0].x, y: points[0].y };
     }
+  }
+  // Repositioning no longer requires making a fist. If the hand leaves the
+  // camera, pause after a short grace period and re-baseline when an open palm
+  // is held steadily in the new position.
+  if (!points || !world) {
+    handBackSince = null;
+    if (!pausedByFist) {
+      handAwaySince ??= now;
+      if (now - handAwaySince >= 180) pausedByLeavingFrame = true;
+    }
+  } else {
+    handAwaySince = null;
+  }
+  if (pausedByLeavingFrame) {
+    control.reset();
+    push.reset();
+    if (pose && !dual) {
+      handBackSince ??= now;
+      if (now - handBackSince >= 180) {
+        pausedByLeavingFrame = false;
+        handBackSince = null;
+        control.reset();
+        push.reset();
+        $('status').textContent = '已重新定位，張掌移動可以繼續。';
+        return;
+      }
+      $('status').textContent = '已暫停，請放穩張掌約 0.2 秒。';
+    } else {
+      $('status').textContent = '手離開鏡頭，已自動暫停。移好位置後放返張掌。';
+    }
+    return;
   }
   if (pausedByFist) {
     // Discard all motion during repositioning, including temporary tracking loss.
@@ -504,6 +538,8 @@ function stopCamera() {
   push.reset();
   pushNoticeUntil = 0;
   pausedByFist = false;
+  pausedByLeavingFrame = false;
+  handAwaySince = handBackSince = null;
   openSince = lastOpen = null;
   lastVideoTime = -1;
   lastRun = -1;

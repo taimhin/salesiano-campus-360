@@ -1,4 +1,4 @@
-import { GestureControl, recognizesOpenPalm, shapeFeatures } from './gestures.mjs';
+import { ForwardFlick, GestureControl, recognizesOpenPalm, shapeFeatures } from './gestures.mjs';
 
 import { watchCampus } from './campus-data.mjs?v=1';
 
@@ -8,6 +8,8 @@ const preview = $('hand-preview');
 const ctx = preview.getContext('2d', { alpha: false });
 const fingertips = new Set([4, 8, 12, 16, 20]);
 const control = new GestureControl();
+const push = new ForwardFlick();
+let pushNoticeUntil = 0;
 let stations = [];
 function renderCampus(data) {
   const { intro, title } = data;
@@ -139,6 +141,9 @@ function onViewerError() {
 
 function showScene(index) {
   if (loading || !stations[index]) return false;
+  push.step(null);
+  control.reset();
+  pushNoticeUntil = 0;
   $('cover').hidden = true;
   $('scene-overlay').hidden = false;
   const previous = scene;
@@ -196,12 +201,32 @@ function updateCampus(data) {
   $('enter').disabled = false;
   $('camera').disabled = starting;
 }
-watchCampus(updateCampus, ()=>setNotice('未能載入站點，請重新整理頁面。'));
+// The practice link uses only bundled examples and never changes the published route.
+if (new URLSearchParams(location.search).get('practice') === 'push') {
+  updateCampus({
+    title: '手勢練習',
+    intro: '開啟手勢控制，張掌向鏡頭推一下，試下由第一站行到第三站。',
+    stations: [0,1,2].map(i=>({name: '示範站點 ' + (i+1), url: 'demo-' + i + '.jpg'}))
+  });
+} else {
+  watchCampus(updateCampus, ()=>setNotice('未能載入站點，請重新整理頁面。'));
+}
 
 
 let pausedByFist = false;
 let openSince = null;
 let lastOpen = null;
+
+function palmSample(points) {
+  // Measure both palm axes in units of frame height, independent of finger spread.
+  const aspect = video.videoWidth / video.videoHeight;
+  const span = (a,b) => Math.hypot((points[a].x - points[b].x) * aspect, points[a].y - points[b].y);
+  return {
+    size: (span(0,9) + span(5,17)) / 2,
+    x: (points[0].x + points[9].x) / 2,
+    y: (points[0].y + points[9].y) / 2
+  };
+}
 
 function applyGesture(result, now) {
   const dual = result.landmarks.length === 2;
@@ -227,6 +252,8 @@ function applyGesture(result, now) {
   if (pausedByFist) {
     // Discard all motion during repositioning, including temporary tracking loss.
     control.reset();
+    push.step(null, now);
+    pushNoticeUntil = 0;
     if (!pose || now - lastOpen > 250) openSince = null;
     if (pose) {
       openSince ??= now;
@@ -239,14 +266,30 @@ function applyGesture(result, now) {
     pausedByFist = false;
     openSince = lastOpen = null;
   }
+  const sample = pose && !loading && viewer?.isLoaded() ? palmSample(points) : null;
+  if (push.step(sample, now)) {
+    control.reset();
+    const moved = moveScene(1);
+    $('status').textContent = moved
+      ? '前進到「' + stations[scene].name + '」。收手後可再推。'
+      : stations.length === 1 ? '目前只有一站，未有下一站。' : '已到最後一站。';
+    pushNoticeUntil = now + 1200;
+    return;
+  }
+  // The return stroke should not move the new view.
+  if (now - push.lastFire < 650) {
+    control.reset();
+    return;
+  }
   const action = control.step(pose, now);
   if (viewer?.isLoaded()) {
     if (action.dx) viewer.setYaw(viewer.getYaw() + 215 * action.dx, false);
     if (action.dy) viewer.setPitch(Math.max(-85, Math.min(85, viewer.getPitch() - 140 * action.dy)), false);
   }
+  if (now < pushNoticeUntil) return;
   const messages = {
     idle: dual ? '請只舉起一隻手轉視角。' : points ? '請張開手掌轉視角。' : '未偵測到手。',
-    turn: '張掌轉視角，握拳暫停。'
+    turn: '張掌轉視角，握拳鎖定，向前推一站。'
   };
   if ($('status').textContent !== messages[action.mode]) $('status').textContent = messages[action.mode];
 }
@@ -332,6 +375,7 @@ document.addEventListener('visibilitychange', () => {
   if (!stream) return;
   generation++;
   control.reset();
+  push.step(null);
   openSince = lastOpen = null;
   statsStart = performance.now();
   results = 0;
@@ -349,6 +393,8 @@ function stopCamera() {
   preview.hidden = true;
   ctx.clearRect(0, 0, preview.width, preview.height);
   control.reset();
+  push.reset();
+  pushNoticeUntil = 0;
   pausedByFist = false;
   openSince = lastOpen = null;
   lastVideoTime = -1;
@@ -463,7 +509,7 @@ $('camera').onclick = async () => {
     $('camera-label').textContent = '關閉手勢控制';
     $('camera').setAttribute('aria-pressed', 'true');
     finish('手勢控制已就緒');
-    $('status').textContent = '手勢辨識中。張開一隻手掌轉動視角。';
+    $('status').textContent = '張掌轉視角，向鏡頭快推一下前進一站。';
     statsStart = performance.now();
     results = 0;
     scheduleFrame();

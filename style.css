@@ -195,7 +195,10 @@ h1 span { color: var(--accent); }
 .tutorial-card h2 { margin: 0 0 6px; font-size: 1.4rem; }
 .tutorial-card p { margin: 0; color: var(--muted); font-size: 1.0625rem; line-height: 1.6; }
 .tutorial-card .step { display: inline-grid; place-items: center; width: 30px; height: 30px; margin-bottom: 9px; border-radius: 50%; background: #e7f0fb; color: var(--ink); font-weight: 800; }
-.tutorial-actions { display: flex; justify-content: flex-start; gap: 12px; margin: 0 0 44px; }
+.tutorial-actions { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 12px; margin: 0 0 44px; }
+@media screen and (min-width: 761px) {
+  .tutorial-card:last-child:nth-child(odd) { grid-column: 1 / -1; grid-template-columns: minmax(120px, .65fr) 2.7fr; }
+}
 .tutorial-actions .primary { width: auto; padding-inline: 20px; }
 .secondary-link { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 9px 17px; border: 1px solid #b9cbe0; border-radius: 7px; background: #fff; color: var(--ink); font-weight: 700; }
 @media (max-width: 760px) {

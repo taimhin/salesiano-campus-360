@@ -52,12 +52,16 @@ export class ForwardFlick {
       return false;
     }
     const last = this.frames.at(-1);
-    if (last && now-last.time > 140) this.frames = [];
-    this.frames = this.frames.filter(frame => now-frame.time <= 290);
+    // Accept a steady, slower approach.
+    if (last && now-last.time > 220) this.frames = [];
+    this.frames = this.frames.filter(frame => now-frame.time <= 900);
     this.frames.push({...palm,time:now});
     const first = this.frames[0];
-    if (this.frames.length < 3 || now-first.time < 60 || palm.size < first.size*1.28 ||
-        palm.size-first.size < .019 || Math.hypot(palm.x-first.x,palm.y-first.y) > .10) return false;
+    const recent = this.frames.slice(-4);
+    const rising = recent.every((frame, index) => index === 0 || frame.size >= recent[index - 1].size - .004);
+    if (this.frames.length < 5 || now-first.time < 260 || !rising || palm.size < first.size*1.12 ||
+        palm.size-first.size < .008 || palm.size-first.size < Math.hypot(palm.x-first.x,palm.y-first.y)*.35 ||
+        Math.hypot(palm.x-first.x,palm.y-first.y) > .14) return false;
     this.lastFire = now;
     this.releaseSize = first.size*1.10;
     this.frames = [];

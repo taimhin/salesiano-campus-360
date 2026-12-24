@@ -1,0 +1,6 @@
+# Keep original capture references and legacy preview files local.
+/model/reference/
+/model/vendor/
+/model/model.css
+/model/model.mjs
+/model/README.md

@@ -13,11 +13,11 @@
   <link rel="stylesheet" href="vendor/pannellum.css">
   <link rel="stylesheet" href="style.css?v=11">
   <link rel="modulepreload" href="walk.mjs?v=1">
-  <link rel="modulepreload" href="gestures.mjs">
+  <link rel="modulepreload" href="gestures.mjs?v=2">
   <link rel="modulepreload" href="trained-palm.mjs">
   <link rel="modulepreload" href="trained-forward.mjs">
   <script src="vendor/pannellum.js" defer></script>
-  <script src="app.mjs?v=14" type="module"></script>
+  <script src="app.mjs?v=15" type="module"></script>
   <script src="navigate.js?v=1" defer></script>
 </head>
 <body>
@@ -32,6 +32,7 @@
         <a class="current" aria-current="page" href="./">校園導覽</a>
         <a href="photos/">校園照片</a>
         <a href="tutorial/">使用教程</a>
+        <a href="model/">3D 模型</a>
       </nav>
     </div>
   </header>
@@ -59,7 +60,7 @@
               <p class="cover-label"><span></span> 校網實景照片</p>
               <div class="cover-copy">
                 <h2>360° 校園導覽</h2>
-                <p>張掌轉視角，對準行走方向，向鏡頭推一下。</p>
+                <p>張掌轉視角，對準行走方向，向前移動。</p>
                 <button class="enter" id="enter" disabled type="button">開始導覽 <span aria-hidden="true">→</span></button>
                 <a id="practice-link" href="./?practice=push#tour" hidden>試行模擬中庭</a>
               </div>
@@ -115,8 +116,8 @@
     <section class="gesture-guide" aria-labelledby="gesture-title">
       <h2 id="gesture-title">導覽操作</h2>
       <div><strong>單手移動</strong><p>張掌轉視角。手離開鏡頭會自動暫停，移好位置後放返張掌約 0.2 秒就可以繼續，唔需要每次握拳。</p></div>
-      <div><strong>向前行</strong><p>望向想行嘅方向，張掌快推一下再收手。只行到前方最近嘅相連位置，唔會換場景。</p></div>
-      <div><strong>轉身折返</strong><p>轉身望向來路，再推一下就可以行返去。想換場景，請按站點名稱。</p></div>
+      <div><strong>向前行</strong><p>望向想行嘅方向，保持張掌向前移動。只行到前方最近嘅相連位置，唔會換場景。</p></div>
+      <div><strong>轉身折返</strong><p>轉身望向來路，再向前移動就可以行返去。想換場景，請按站點名稱。</p></div>
     </section>
 
   </main>

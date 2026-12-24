@@ -1,4 +1,5 @@
-import { ForwardFlick, GestureControl, recognizesOpenPalm, shapeFeatures } from './gestures.mjs';
+import { classifyHand } from './trained-hand.mjs';
+import { ForwardFlick, GestureControl, shapeFeatures } from './gestures.mjs?v=2';
 
 import { watchCampus } from './campus-data.mjs?v=1';
 import { walkMap, inFront, wrapAngle } from './walk.mjs?v=1';
@@ -25,7 +26,7 @@ function renderCampus(data) {
   document.querySelector('.intro-copy').textContent = intro;
   const canWalk = walks.some(map => map.size > 1);
   document.querySelector('.cover-copy p').textContent = canWalk
-    ? '張掌轉視角，對準行走方向，向鏡頭推一下。'
+    ? '張掌轉視角，對準行走方向，向前移動即可前進。'
     : '用滑鼠拖曳或張掌轉視角。';
   $('practice-link').hidden = canWalk;
   document.querySelector('.route-heading .overline').textContent = practice || stations.every(s=>s.url.startsWith('demo-')) ? '示範路線' : '校園路線';
@@ -354,9 +355,9 @@ function applyGesture(result, now) {
       const distance = i => Math.hypot(world[i].x-world[0].x, world[i].y-world[0].y, world[i].z-world[0].z);
       return distance(tip) < distance(tip-2);
     });
-    const open = category === 'Open_Palm' || (!pausedByFist && (!category || category === 'None') &&
-      recognizesOpenPalm(category, shapeFeatures(world)));
-    if (fist || folded) {
+    const fallback = !category || category === 'None' ? classifyHand(shapeFeatures(world)) : 'unknown';
+    const open = category === 'Open_Palm' || (!pausedByFist && fallback === 'open');
+    if (fist || folded || fallback === 'fist') {
       pausedByFist = true;
     } else if (open) {
       pose = { mode: 'turn', x: 1 - points[0].x, y: points[0].y };
@@ -653,7 +654,7 @@ $('camera').onclick = async () => {
     $('camera-label').textContent = '關閉手勢控制';
     $('camera').setAttribute('aria-pressed', 'true');
     finish('手勢控制已就緒');
-    $('status').textContent = '張掌轉視角，對準行走方向後向鏡頭快推一下。';
+    $('status').textContent = '張掌轉視角，對準行走方向後向前移動即可前進。';
     statsStart = performance.now();
     results = 0;
     scheduleFrame();

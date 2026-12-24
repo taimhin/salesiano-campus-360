@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="yue-Hant">
+<head>
+  <script>if(location.pathname.endsWith('/index.html')) history.replaceState(null,'','./'+location.search+location.hash)</script>
+  <base href="../">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#173660">
+  <title>重遊慈幼｜360° 校園導覽</title>
+  <link rel="preload" as="image" href="assets/tour-cover.webp" fetchpriority="high">
+  <link rel="modulepreload" href="campus-data.mjs?v=1">
+  <script type="module" src="campus-data.mjs?v=1" async></script>
+  <link rel="icon" href="assets/crest-small.webp">
+  <link rel="stylesheet" href="vendor/pannellum.css">
+  <link rel="stylesheet" href="style.css?v=11">
+  <link rel="modulepreload" href="walk.mjs?v=1">
+  <link rel="modulepreload" href="gestures.mjs?v=2">
+  <link rel="modulepreload" href="trained-palm.mjs">
+  <link rel="modulepreload" href="trained-forward.mjs">
+  <script src="vendor/pannellum.js" defer></script>
+  <script src="app.mjs?v=15" type="module"></script>
+  <script src="navigate.js?v=1" defer></script>
+</head>
+<body>
+  <a class="skip" href="tour/#tour">跳到導覽</a>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="school-mark" href="./" aria-label="慈幼中學首頁">
+        <img src="assets/crest-small.webp" alt="慈幼中學校徽" width="64" height="64">
+        <span><strong>慈幼中學</strong><small>Instituto Salesiano Macau</small></span>
+      </a>
+      <nav class="site-nav" aria-label="網站導覽">
+        <a class="current" aria-current="page" href="tour/">360° 導覽</a>
+        <a href="photos/">校園照片</a>
+        <a href="tutorial/">使用教程</a>
+        <a href="./">3D 校園</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell" id="main">
+    <div class="intro">
+      <div>
+        <h1>重遊慈幼</h1>
+        <p class="intro-copy">由中學部入口出發，用手勢探索校園。</p>
+      </div>
+      <div class="motto">
+        <span>校訓</span>
+        <strong>純潔 · 剛毅</strong>
+        <small lang="la">PURI ET FORTES</small>
+      </div>
+    </div>
+
+    <section class="tour" id="tour" aria-label="360° 校園導覽">
+      <div class="stage">
+        <div class="screen" id="screen">
+          <div id="panorama" aria-label="可拖曳的 360 度全景"></div>
+          <div class="cover" id="cover">
+            <img class="cover-image" src="assets/tour-cover.webp" fetchpriority="high" alt="澳門慈幼中學校園，攝於校內球場">
+            <div class="cover-inner">
+              <p class="cover-label"><span></span> 校網實景照片</p>
+              <div class="cover-copy">
+                <h2>360° 校園導覽</h2>
+                <p>張掌轉視角，對準行走方向，向前移動。</p>
+                <button class="enter" id="enter" disabled type="button">開始導覽 <span aria-hidden="true">→</span></button>
+                <a id="practice-link" href="tour/?practice=push#tour" hidden>試行模擬中庭</a>
+              </div>
+            </div>
+          </div>
+          <div id="scene-overlay" class="scene-overlay" hidden>
+            <span class="scene-type">360° 示範全景</span>
+          </div>
+          <button type="button" id="walk" hidden disabled>
+            <span class="walk-compass" aria-hidden="true"><span id="walk-dots"></span></span>
+            <span id="walk-label"></span>
+          </button>
+          <span id="walk-hint" hidden></span>
+          <video id="webcam" muted playsinline hidden></video>
+          <canvas id="hand-preview" hidden role="img" aria-label="即時鏡頭預覽，顯示手部關節及指尖位置"></canvas>
+        </div>
+        <div class="stage-controls">
+          <div class="station-now">
+            <span class="station-index" id="station-index">01</span>
+            <div><small>目前站點</small><strong id="scene-label" aria-live="polite">中學部入口</strong></div>
+          </div>
+          <div class="controls">
+            <button type="button" class="icon-button" id="previous" aria-label="上一站" title="上一站" disabled>‹</button>
+            <button type="button" class="icon-button" id="next" disabled aria-label="下一站" title="下一站">›</button>
+            <button type="button" class="icon-button reset-button" id="reset-view" aria-label="重設視角" title="重設視角" disabled>↺</button>
+            <button type="button" class="icon-button full-button" id="fullscreen" aria-label="全螢幕" title="全螢幕">⛶</button>
+          </div>
+        </div>
+        <p id="stop-description" style="padding:0 1rem;overflow-wrap:anywhere" hidden></p>
+        <p class="stage-notice" id="notice" role="status" hidden></p>
+      </div>
+
+      <aside class="guide">
+        <div class="route-heading">
+          <div><p class="overline">示範路線</p><h2>校園站點</h2></div>
+          <span class="station-count" id="station-count">…</span>
+        </div>
+        <ol class="route-list" id="route-list" aria-label="選擇校園站點"></ol>
+        <div class="camera-controls">
+          <button type="button" class="primary" id="camera" disabled aria-pressed="false"><span class="camera-icon" aria-hidden="true"></span><span id="camera-label">開啟手勢控制</span></button>
+          <div class="gesture-progress" id="gesture-progress" hidden>
+            <div class="progress-head"><span id="progress-label">準備中</span><span id="progress-value">0%</span></div>
+            <progress id="progress-bar" max="100" value="0" aria-label="MediaPipe 載入進度">0%</progress>
+            <div class="progress-detail"><span id="bytes"></span><span id="elapsed"></span></div>
+          </div>
+          <button type="button" hidden id="retry">重新載入</button>
+          <small id="hand-timing"></small>
+          <p id="status" role="status">可直接用滑鼠拖曳，毋須開鏡頭。</p>
+        </div>
+      </aside>
+    </section>
+
+    <section class="gesture-guide" aria-labelledby="gesture-title">
+      <h2 id="gesture-title">導覽操作</h2>
+      <div><strong>單手移動</strong><p>張掌轉視角。手離開鏡頭會自動暫停，移好位置後放返張掌約 0.2 秒就可以繼續，唔需要每次握拳。</p></div>
+      <div><strong>向前行</strong><p>望向想行嘅方向，保持張掌向前移動。只行到前方最近嘅相連位置，唔會換場景。</p></div>
+      <div><strong>轉身折返</strong><p>轉身望向來路，再向前移動就可以行返去。想換場景，請按站點名稱。</p></div>
+    </section>
+
+  </main>
+</body>
+</html>

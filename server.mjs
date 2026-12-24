@@ -23,7 +23,7 @@ const server = http.createServer(async (req, res) => {
   if (req.method !== 'GET' && req.method !== 'HEAD') return res.writeHead(405, { Allow: 'GET, HEAD' }).end();
   try {
     let route = decodeURIComponent(new URL(req.url, url).pathname).replace(/^\/+/, '') || 'index.html';
-    if (route === 'photos/' || route === 'tutorial/' || route === 'model/') route += 'index.html';
+    if (route === 'tour/' || route === 'photos/' || route === 'tutorial/' || route === 'model/') route += 'index.html';
     const file = path.resolve(root, route);
     const type = types[path.extname(file)];
     if (!type || !file.startsWith(root + path.sep)) return res.writeHead(404).end();
